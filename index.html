@@ -1102,10 +1102,20 @@ if ('serviceWorker' in navigator) {
                 </div>
             </div>
 
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div class="stat-copy">
+                        <span>Attendance</span>
+                        <strong data-dashboard-stat="attendanceRecords">—</strong>
+                    </div>
+                    <div class="stat-icon blue"><i class="fas fa-clipboard-check" aria-hidden="true"></i></div>
+                </div>
+            </div>
+
         </div>
 
         <div class="dashboard-finance-kpis" aria-label="School and fee summary">
-            <article class="stat-card dashboard-kpi">
+            <article class="stat-card dashboard-kpi dashboard-finance-card">
                 <div class="stat-header">
                     <div class="stat-copy">
                         <span>System Cash</span>
@@ -1114,7 +1124,7 @@ if ('serviceWorker' in navigator) {
                     <div class="stat-icon purple"><i class="fas fa-file-invoice-dollar" aria-hidden="true"></i></div>
                 </div>
             </article>
-            <article class="stat-card dashboard-kpi">
+            <article class="stat-card dashboard-kpi dashboard-finance-card">
                 <div class="stat-header">
                     <div class="stat-copy">
                         <span>Fee balance</span>
@@ -1123,7 +1133,7 @@ if ('serviceWorker' in navigator) {
                     <div class="stat-icon coral"><i class="fas fa-wallet" aria-hidden="true"></i></div>
                 </div>
             </article>
-            <article class="stat-card dashboard-kpi">
+            <article class="stat-card dashboard-kpi dashboard-finance-card">
                 <div class="stat-header">
                     <div class="stat-copy">
                         <span>Expenses</span>
@@ -1132,19 +1142,7 @@ if ('serviceWorker' in navigator) {
                     <div class="stat-icon gold"><i class="fas fa-receipt" aria-hidden="true"></i></div>
                 </div>
             </article>
-        </div>
-
-        <div class="dashboard-finance-kpis dashboard-data-kpis" aria-label="School data summary">
-            <article class="stat-card dashboard-kpi">
-                <div class="stat-header">
-                    <div class="stat-copy">
-                        <span>Expense records</span>
-                        <strong data-dashboard-stat="expenseRecords">—</strong>
-                    </div>
-                    <div class="stat-icon gold"><i class="fas fa-receipt" aria-hidden="true"></i></div>
-                </div>
-            </article>
-            <article class="stat-card dashboard-kpi">
+            <article class="stat-card dashboard-kpi dashboard-finance-card">
                 <div class="stat-header">
                     <div class="stat-copy">
                         <span>Fees Collected</span>
@@ -1153,19 +1151,8 @@ if ('serviceWorker' in navigator) {
                     <div class="stat-icon coral"><i class="fas fa-dollar-sign" aria-hidden="true"></i></div>
                 </div>
             </article>
-            <article class="stat-card dashboard-kpi">
-                <div class="stat-header">
-                    <div class="stat-copy">
-                        <span>Attendance</span>
-                        <strong data-dashboard-stat="attendanceRecords">—</strong>
-                    </div>
-                    <div class="stat-icon blue"><i class="fas fa-clipboard-check" aria-hidden="true"></i></div>
-                </div>
-            </article>
         </div>
 
-    </div>
-    <div class="dashboard-finance-row">
         <div class="panel earnings-panel">
             <div class="panel-header">
                 <h3>Fees &amp; Expenses by month</h3>
@@ -1184,19 +1171,6 @@ if ('serviceWorker' in navigator) {
             <div class="bar-chart" id="dashboardEarningsChart" aria-label="Monthly collected fees and expenses"></div>
             <div class="chart-months" id="dashboardChartMonths"></div>
             <div class="chart-month-detail" id="dashboardChartDetail" aria-live="polite"></div>
-            <div class="dashboard-drilldowns">
-                <button type="button" data-dashboard-open="Fees">View fee records <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
-                <button type="button" data-dashboard-open="Expenses">View expense records <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
-            </div>
-        </div>
-        <div class="notice-panel panel">
-            <div class="panel-header">
-                <h3>Notice Board</h3>
-                <i class="fas fa-ellipsis"></i>
-            </div>
-
-            <div class="notice-copy">Recently published school notices</div>
-            <div id="dashboardNotices" aria-live="polite"></div>
         </div>
     </div>
     <aside class="dashboard-side">
@@ -1232,6 +1206,16 @@ if ('serviceWorker' in navigator) {
 
                 <div class="calendar-grid" id="dashboardCalendarGrid"></div>
             </div>
+        </div>
+
+        <div class="notice-panel panel">
+            <div class="panel-header">
+                <h3>Notice Board</h3>
+                <i class="fas fa-ellipsis"></i>
+            </div>
+
+            <div class="notice-copy">Recently published school notices</div>
+            <div id="dashboardNotices" aria-live="polite"></div>
         </div>
     </aside>
 

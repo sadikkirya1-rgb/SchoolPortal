@@ -2115,7 +2115,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const teachingStaff = recordsFor('staff').filter(record => window.schoolStaffRecords?.isTeacher(record));
         setStat('teachers', dashboardData.staff.loaded ? teachingStaff.length.toLocaleString() : '—');
         setStat('parents', availableCount('parents'));
-        setStat('expenseRecords', availableCount('expenses'));
         const fees = recordsFor('fees');
         const expenses = recordsFor('expenses');
         const attendance = recordsFor('attendance');
@@ -3079,22 +3078,19 @@ document.addEventListener('DOMContentLoaded', () => {
         student: [
             ['Dashboard', 'Home', 'fa-house'],
             ['Timetables', 'Timetable', 'fa-calendar-days'],
-            ['Assignments', 'Assignments', 'fa-book-open'],
-            ['Report Cards', 'Results', 'fa-square-poll-vertical'],
+            ['Assignments', 'Assignments', 'fa-book-open']
         ],
         teacher: [
             ['Dashboard', 'Home', 'fa-house'],
             ['Students', 'Students', 'fa-user-graduate'],
             ['Attendance', 'Attendance', 'fa-calendar-check'],
-            ['Assignments', 'Assignments', 'fa-book-open'],
-            ['Exam & Test Marks', 'Marks', 'fa-clipboard-check']
+            ['Assignments', 'Assignments', 'fa-book-open']
         ],
         default: [
             ['Dashboard', 'Home', 'fa-house'],
             ['Students', 'Students', 'fa-user-graduate'],
             ['Attendance', 'Attendance', 'fa-calendar-check'],
-            ['Report Cards', 'Results', 'fa-square-poll-vertical'],
-            ['Exam & Test Marks', 'Marks', 'fa-clipboard-check']
+            ['Fees', 'Fees', 'fa-money-check-dollar']
         ]
     };
 
@@ -3347,15 +3343,6 @@ document.addEventListener('DOMContentLoaded', () => {
             nav.append(button);
         });
 
-        if (!role.includes('parent')) {
-            const more = document.createElement('button');
-            more.type = 'button';
-            more.className = 'mobile-role-nav-item';
-            more.innerHTML = '<i class="fas fa-ellipsis" aria-hidden="true"></i><span>More</span>';
-            more.setAttribute('aria-label', 'Open all sections');
-            more.addEventListener('click', () => setMobileSidebarOpen(true));
-            nav.append(more);
-        }
         nav.hidden = false;
         updateMobileRoleNavActive(sidebarLinks.find(link => link.classList.contains('active')));
     }
