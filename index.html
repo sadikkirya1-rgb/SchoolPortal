@@ -1174,32 +1174,31 @@ if ('serviceWorker' in navigator) {
             </article>
         </div>
 
-        <div class="analytics-row">
-            <div class="panel earnings-panel">
-                <div class="panel-header">
-                    <h3>Fees &amp; Expenses by month</h3>
-                    <div class="chart-period-control">
-                        <button type="button" id="dashboardChartPrevYear" aria-label="Previous year"><i class="fas fa-chevron-left"></i></button>
-                        <span class="period-select" id="dashboardChartYear"></span>
-                        <button type="button" id="dashboardChartNextYear" aria-label="Next year"><i class="fas fa-chevron-right"></i></button>
-                    </div>
-                </div>
-
-                <div class="chart-legend">
-                    <span data-dashboard-series="fees"><i class="dot dot-primary"></i>Fees collected</span>
-                    <span data-dashboard-series="expenses"><i class="dot dot-muted"></i>Expenses</span>
-                </div>
-
-                <div class="bar-chart" id="dashboardEarningsChart" aria-label="Monthly collected fees and expenses"></div>
-                <div class="chart-months" id="dashboardChartMonths"></div>
-                <div class="chart-month-detail" id="dashboardChartDetail" aria-live="polite"></div>
-                <div class="dashboard-drilldowns">
-                    <button type="button" data-dashboard-open="Fees">View fee records <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
-                    <button type="button" data-dashboard-open="Expenses">View expense records <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+    </div>
+    <div class="dashboard-finance-row">
+        <div class="panel earnings-panel">
+            <div class="panel-header">
+                <h3>Fees &amp; Expenses by month</h3>
+                <div class="chart-period-control">
+                    <button type="button" id="dashboardChartPrevYear" aria-label="Previous year"><i class="fas fa-chevron-left"></i></button>
+                    <span class="period-select" id="dashboardChartYear"></span>
+                    <button type="button" id="dashboardChartNextYear" aria-label="Next year"><i class="fas fa-chevron-right"></i></button>
                 </div>
             </div>
-        </div>
 
+            <div class="chart-legend">
+                <span data-dashboard-series="fees"><i class="dot dot-primary"></i>Fees collected</span>
+                <span data-dashboard-series="expenses"><i class="dot dot-muted"></i>Expenses</span>
+            </div>
+
+            <div class="bar-chart" id="dashboardEarningsChart" aria-label="Monthly collected fees and expenses"></div>
+            <div class="chart-months" id="dashboardChartMonths"></div>
+            <div class="chart-month-detail" id="dashboardChartDetail" aria-live="polite"></div>
+            <div class="dashboard-drilldowns">
+                <button type="button" data-dashboard-open="Fees">View fee records <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+                <button type="button" data-dashboard-open="Expenses">View expense records <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+            </div>
+        </div>
         <div class="notice-panel panel">
             <div class="panel-header">
                 <h3>Notice Board</h3>
