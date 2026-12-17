@@ -4752,6 +4752,12 @@ html.parent-portal-active .sidebar>.menu-title[data-access-section]+.nav-links{d
 .enquiry-form-group label{font-size:11px;font-weight:600;color:#475569}
 .enquiry-form-group input,.enquiry-form-group select,.enquiry-form-group textarea{padding:9px;border:1px solid #e2e8f0;border-radius:8px;font:inherit;font-size:12px}
 .enquiry-form-group textarea{min-height:75px;resize:vertical}
+.enquiry-form-group.enquiry-inline-field textarea{min-height:60px}
+.enquiry-form-group input::placeholder,.enquiry-form-group textarea::placeholder{color:#94a3b8;opacity:1}
+.enquiry-form-group select:invalid{color:#94a3b8}
+.enquiry-date-group{position:relative}
+.enquiry-date-placeholder{position:absolute;left:10px;top:50%;transform:translateY(-50%);pointer-events:none;color:#94a3b8;font-size:12px;background:#fff;padding:0 2px}
+.enquiry-date-group input:focus+.enquiry-date-placeholder,.enquiry-date-group.has-value .enquiry-date-placeholder{display:none}
 .enquiry-form-actions{display:flex;justify-content:flex-end;gap:8px;border-top:1px solid #e2e8f0;margin-top:14px;padding-top:14px}
 .utility-module .enquiry-form-actions button{display:inline-flex;align-items:center;justify-content:center;width:auto;max-width:none;margin-top:0}
 .utility-module .enquiry-form-actions .btn-secondary{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}

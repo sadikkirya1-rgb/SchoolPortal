@@ -5222,19 +5222,19 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="enquiry-card-body">
                         <form data-enquiry-form>
                             <div class="enquiry-form-grid">
-                                <div class="enquiry-form-group"><label>Visitor Type</label><select name="visitorType" required><option value="">Select visitor type</option><option>Parent / Guardian</option><option>Student</option><option>Staff Member</option><option>Supplier / Vendor</option><option>Guest</option><option>Other</option></select></div>
-                                <div class="enquiry-form-group"><label>Visit Purpose</label><select name="purpose" required><option value="">Select purpose</option><option>Admission Enquiry</option><option>Parent Meeting</option><option>Student Enquiry</option><option>Fee / Accounts</option><option>Document Collection</option><option>General Enquiry</option><option>Other</option></select></div>
-                                <div class="enquiry-form-group"><label>Full Name</label><select name="name" required disabled><option value="">Select visitor type first</option></select><input type="text" data-enquiry-manual-name class="hidden" placeholder="Enter full name" disabled><small data-enquiry-name-help>Select a visitor type to load names from school records.</small></div>
-                                <div class="enquiry-form-group"><label>Mobile Number</label><input name="mobile" placeholder="+256 700 000000" required></div>
-                                <div class="enquiry-form-group full"><label>Address</label><textarea name="address" placeholder="Visitor's home or postal address"></textarea></div>
-                                <div class="enquiry-form-group"><label>Student ID</label><select name="studentId"><option value="">Select student (optional)</option></select></div>
-                                <div class="enquiry-form-group"><label>Department / Person</label><select name="department"><option value="">Select department</option><option>Principal's Office</option><option>Administration</option><option>Admissions</option><option>Accounts / Finance</option><option>Human Resources</option><option>Academic</option><option>Student Affairs</option><option>Transport</option><option>IT</option><option>Reception</option><option>Other</option></select></div>
-                                <div class="enquiry-form-group"><label>Appointment Date</label><input name="appointmentDate" type="date"></div>
-                                <div class="enquiry-form-group"><label>Assigned To</label><select name="assignedTo" disabled><option value="">Select department first</option></select></div>
-                                <div class="enquiry-form-group"><label>Next Follow-up</label><input name="followUpDate" type="date"></div>
-                                <div class="enquiry-form-group"><label>Enquiry Status</label><select name="status"><option>New</option><option>In Progress</option><option>Waiting for Visitor</option><option>Resolved</option><option>Closed</option></select></div>
-                                <div class="enquiry-form-group"><label>Priority</label><select name="priority"><option>Normal</option><option>Important</option><option>Urgent</option></select></div>
-                                <div class="enquiry-form-group full"><label>Notes</label><textarea name="notes" placeholder="Enter enquiry details or follow-up notes"></textarea></div>
+                                <div class="enquiry-form-group"><select name="visitorType" aria-label="Visitor Type" required><option value="">Visitor Type</option><option>Parent / Guardian</option><option>Student</option><option>Staff Member</option><option>Supplier / Vendor</option><option>Guest</option><option>Other</option></select></div>
+                                <div class="enquiry-form-group"><select name="purpose" aria-label="Visit Purpose" required><option value="">Visit Purpose</option><option>Admission Enquiry</option><option>Parent Meeting</option><option>Student Enquiry</option><option>Fee / Accounts</option><option>Document Collection</option><option>General Enquiry</option><option>Other</option></select></div>
+                                <div class="enquiry-form-group"><select name="name" aria-label="Full Name" required disabled><option value="">Full Name</option></select><input type="text" name="manualName" data-enquiry-manual-name aria-label="Full Name" class="hidden" placeholder="Full Name" disabled><small data-enquiry-name-help>Select a visitor type to load names from school records.</small></div>
+                                <div class="enquiry-form-group"><input name="mobile" aria-label="Mobile Number" placeholder="Mobile Number" required></div>
+                                <div class="enquiry-form-group"><select name="studentId" aria-label="Student ID"><option value="">Student ID (optional)</option></select></div>
+                                <div class="enquiry-form-group"><select name="department" aria-label="Department / Person"><option value="">Department / Person</option><option>Principal's Office</option><option>Administration</option><option>Admissions</option><option>Accounts / Finance</option><option>Human Resources</option><option>Academic</option><option>Student Affairs</option><option>Transport</option><option>IT</option><option>Reception</option><option>Other</option></select></div>
+                                <div class="enquiry-form-group enquiry-date-group"><input name="appointmentDate" aria-label="Appointment Date" type="date"><span class="enquiry-date-placeholder">Appointment Date</span></div>
+                                <div class="enquiry-form-group"><select name="assignedTo" aria-label="Assigned To" disabled><option value="">Assigned To</option></select></div>
+                                <div class="enquiry-form-group enquiry-date-group"><input name="followUpDate" aria-label="Next Follow-up" type="date"><span class="enquiry-date-placeholder">Next Follow-up</span></div>
+                                <div class="enquiry-form-group"><select name="status" aria-label="Enquiry Status"><option value="New" selected>Enquiry Status</option><option>In Progress</option><option>Waiting for Visitor</option><option>Resolved</option><option>Closed</option></select></div>
+                                <div class="enquiry-form-group"><select name="priority" aria-label="Priority"><option value="Normal" selected>Priority</option><option>Important</option><option>Urgent</option></select></div>
+                                <div class="enquiry-form-group enquiry-inline-field"><textarea name="address" aria-label="Address" placeholder="Address"></textarea></div>
+                                <div class="enquiry-form-group enquiry-inline-field"><textarea name="notes" aria-label="Notes" placeholder="Notes"></textarea></div>
                             </div>
                             <div class="enquiry-form-actions"><button class="btn-secondary" type="reset" data-enquiry-clear>Clear</button><button class="btn-secondary" type="button" data-enquiry-cancel>Cancel</button><button class="btn-primary" type="submit"><i class="fas fa-save"></i> Save Enquiry</button></div>
                         </form>
@@ -5371,6 +5371,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const nameSelect = form.elements.name;
         const manualNameInput = form.querySelector('[data-enquiry-manual-name]');
         const nameHelp = form.querySelector('[data-enquiry-name-help]');
+        const updateDatePlaceholders = () => {
+            sec.querySelectorAll('.enquiry-date-group input').forEach(input => {
+                input.closest('.enquiry-date-group').classList.toggle('has-value', Boolean(input.value));
+            });
+        };
+        sec.querySelectorAll('.enquiry-date-group input').forEach(input => {
+            const updateDatePlaceholder = () => input.closest('.enquiry-date-group').classList.toggle('has-value', Boolean(input.value));
+            input.addEventListener('input', updateDatePlaceholder);
+            input.addEventListener('change', updateDatePlaceholder);
+            updateDatePlaceholder();
+        });
         let currentNameOptions = [];
         const readLocalRecords = key => {
             try {
@@ -5472,12 +5483,38 @@ document.addEventListener('DOMContentLoaded', () => {
                     record
                 })).filter(member => member.name);
             }
+            if (visitorType === 'Guest') {
+                const visitors = readLocalRecords('schoolVisitorLogs');
+                if (!visitors.length) {
+                    const legacyVisitors = readLocalRecords('edumasterVisitors');
+                    visitors.push(...legacyVisitors);
+                }
+                const uniqueVisitors = [];
+                const seen = new Set();
+                visitors.forEach((record, index) => {
+                    const name = String(record.visitorName || record.fullName || record.name || '').trim();
+                    if (!name) return;
+                    const key = normalizeContact(record.visitorId || record.id || name);
+                    if (seen.has(key)) return;
+                    seen.add(key);
+                    uniqueVisitors.push({
+                        id: String(record.visitorId || record.id || `guest-${index}`),
+                        name,
+                        displayId: String(record.visitorId || record.badge || '').trim(),
+                        mobile: record.phone || record.mobile || record.hostContact || '',
+                        email: record.email || '',
+                        address: [record.company, record.location].filter(Boolean).join(', '),
+                        record
+                    });
+                });
+                return uniqueVisitors;
+            }
             return [];
         };
         const refreshStudentOptions = (selectedId = '', availableStudents = null) => {
             const students = availableStudents || studentRecords();
             studentIdSelect.replaceChildren(new Option(
-                students.length ? 'Select student (optional)' : 'No linked student records',
+                students.length ? 'Student ID (optional)' : 'No linked student records',
                 ''
             ));
             students.forEach(student => {
@@ -5493,7 +5530,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         const refreshNameOptions = (visitorType = visitorTypeSelect.value, selectedId = '', selectedName = '') => {
             const manualEntry = Boolean(visitorType)
-                && !['Parent / Guardian', 'Student', 'Staff Member', 'Supplier / Vendor'].includes(visitorType);
+                && !['Parent / Guardian', 'Student', 'Staff Member', 'Supplier / Vendor', 'Guest'].includes(visitorType);
             manualNameInput.classList.toggle('hidden', !manualEntry);
             manualNameInput.disabled = !manualEntry;
             manualNameInput.required = manualEntry;
@@ -5501,13 +5538,19 @@ document.addEventListener('DOMContentLoaded', () => {
             nameSelect.required = !manualEntry && Boolean(visitorType);
             currentNameOptions = directoryMembers(visitorType);
             nameSelect.replaceChildren(new Option(
-                manualEntry ? 'Manual name entry' : currentNameOptions.length ? 'Select a name…' : 'No matching records available',
+                manualEntry ? 'Full Name'
+                    : visitorType === 'Guest' && !currentNameOptions.length ? 'Add New Visitor'
+                        : currentNameOptions.length ? 'Full Name'
+                            : 'No matching records available',
                 ''
             ));
             currentNameOptions.forEach(member => {
                 const label = `${member.name}${member.displayId ? ` — ${member.displayId}` : ''}`;
                 nameSelect.add(new Option(label, member.id));
             });
+            if (visitorType === 'Guest' && !currentNameOptions.length) {
+                nameSelect.add(new Option('Add New Visitor', '__add_new_visitor__'));
+            }
             const matchingMember = currentNameOptions.find(member => member.id === selectedId)
                 || currentNameOptions.find(member => member.name === selectedName);
             if (selectedId && !matchingMember) nameSelect.add(new Option(`${selectedName || selectedId} — record unavailable`, selectedId));
@@ -5515,7 +5558,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (manualEntry) manualNameInput.value = selectedName || selectedId || '';
             nameHelp.textContent = manualEntry
                 ? 'Enter the visitor name.'
-                : currentNameOptions.length ? 'Select a name from the school records.' : 'No records found for this visitor type.';
+                : visitorType === 'Guest' && !currentNameOptions.length
+                    ? 'No saved visitors. Choose Add New Visitor to register one.'
+                    : currentNameOptions.length
+                        ? 'Select a name from the school records.'
+                        : 'No records found for this visitor type.';
         };
         const updateStudentOptionsForSelectedName = (selectedStudentId = '') => {
             const selectedMember = currentNameOptions.find(member => member.id === nameSelect.value);
@@ -5545,7 +5592,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const refreshAssignedToOptions = (selectedName = '') => {
             const department = departmentSelect.value.trim();
             assignedToSelect.replaceChildren(new Option(
-                department ? 'Select a person…' : 'Select department first',
+                department ? 'Assigned To' : 'Assigned To',
                 ''
             ));
             if (!department) {
@@ -5696,6 +5743,14 @@ document.addEventListener('DOMContentLoaded', () => {
             updateSummary();
         });
         nameSelect.addEventListener('change', () => {
+            if (visitorTypeSelect.value === 'Guest' && nameSelect.value === '__add_new_visitor__') {
+                const visitorLink = [...document.querySelectorAll('.nav-links a')]
+                    .find(link => (link.querySelector('span')?.textContent.trim() || link.textContent.trim()) === 'Visitor Logs');
+                visitorLink?.click();
+                window.setTimeout(() => document.getElementById('visitorLogsModule')?.querySelector('[data-vl-new]')?.click(), 0);
+                nameSelect.value = '';
+                return;
+            }
             const member = currentNameOptions.find(option => option.id === nameSelect.value);
             if (member) {
                 form.elements.mobile.value = member.mobile || '';
@@ -5712,6 +5767,7 @@ document.addEventListener('DOMContentLoaded', () => {
             refreshStudentOptions('');
             refreshAssignedToOptions();
             studentIdSelect.disabled = false;
+            updateDatePlaceholders();
             updateSummary();
         }, 0));
         form.addEventListener('submit', event => {
@@ -5747,6 +5803,7 @@ document.addEventListener('DOMContentLoaded', () => {
             sec.querySelector('.enquiry-entry-card').classList.add('hidden');
             sec.querySelector('.enquiry-summary-card').classList.add('hidden');
             updateSummary();
+            updateDatePlaceholders();
             render();
         });
         const entryCard = sec.querySelector('.enquiry-entry-card');
@@ -5759,6 +5816,7 @@ document.addEventListener('DOMContentLoaded', () => {
             form.elements.status.disabled = true;
             editingIndex = null;
             updateSummary();
+            updateDatePlaceholders();
         };
         sec.querySelector('[data-enquiry-new]').addEventListener('click', () => {
             if (!entryCard.classList.contains('hidden')) {
@@ -5775,6 +5833,7 @@ document.addEventListener('DOMContentLoaded', () => {
             refreshStudentOptions();
             visitorTypeSelect.focus();
             updateSummary();
+            updateDatePlaceholders();
         });
         sec.querySelector('[data-enquiry-cancel]').addEventListener('click', closeForm);
         table.addEventListener('click', event => {
@@ -5856,6 +5915,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 sec.querySelector('.enquiry-summary-card').classList.remove('hidden');
                 (nameSelect.disabled ? manualNameInput : nameSelect).focus();
                 updateSummary();
+                updateDatePlaceholders();
                 editingIndex = Number(actionButton.dataset.enquiryIndex);
                 return;
             }
@@ -6971,21 +7031,31 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="enquiries-grid">
                 <div class="enquiry-card enquiry-entry-card hidden"><div class="enquiry-card-header"><h3>Appointment Registration</h3><p>Schedule a meeting, visit, or school appointment.</p></div><div class="enquiry-card-body"><form data-enquiry-form>
                     <div class="enquiry-form-grid">
-                        <div class="enquiry-form-group"><label>Appointment ID</label><input name="appointmentId" readonly></div><div class="enquiry-form-group"><label>Linked Enquiry</label><input name="enquiryId" readonly placeholder="Standalone appointment"></div><div class="enquiry-form-group"><label>Appointment Type</label><select name="appointmentType" required><option value="">Select appointment type</option><option>Parent Meeting</option><option>Admission Meeting</option><option>Principal Meeting</option><option>Teacher Meeting</option><option>Student Meeting</option><option>Staff Meeting</option><option>Vendor / Supplier</option><option>Government / Official</option><option>Counselling</option><option>Other</option></select></div>
-                        <div class="enquiry-form-group"><label>Appointment Date</label><input name="appointmentDate" type="date" required></div><div class="enquiry-form-group"><label>Appointment Time</label><input name="appointmentTime" type="time" required></div><div class="enquiry-form-group"><label>Duration</label><select name="duration"><option>15 minutes</option><option selected>30 minutes</option><option>45 minutes</option><option>1 hour</option><option>1.5 hours</option><option>2 hours</option></select></div><div class="enquiry-form-group"><label>Priority</label><select name="priority"><option>Normal</option><option>Important</option><option>High</option><option>VIP</option></select></div>
-                        <div class="enquiry-form-group"><label>Visitor / Guest Name</label><input name="guestName" placeholder="Enter full name" required></div><div class="enquiry-form-group"><label>Visitor Type</label><select name="visitorType" required><option value="">Select visitor type</option><option>Parent / Guardian</option><option>Prospective Parent</option><option>Student</option><option>Staff</option><option>Supplier / Vendor</option><option>Contractor</option><option>Government Official</option><option>Guest / VIP</option><option>Alumni</option><option>Other</option></select></div>
-                        <div class="enquiry-form-group"><label>Phone Number</label><input name="phone" type="tel" placeholder="+256 700 000000" required></div><div class="enquiry-form-group"><label>Email Address</label><input name="email" type="email" placeholder="guest@example.com"></div><div class="enquiry-form-group"><label>Organization / Company</label><input name="organization" placeholder="Organization name"></div><div class="enquiry-form-group"><label>Student / Employee ID</label><input name="relatedId" placeholder="If applicable"></div>
-                        <div class="enquiry-form-group"><label>Person to Visit</label><select name="personToVisit" required disabled><option value="">Select department first</option></select></div><div class="enquiry-form-group"><label>Department</label><select name="department" required><option value="">Select department</option></select></div><div class="enquiry-form-group"><label>Meeting Location</label><input name="location" placeholder="Office / Meeting Room"></div><div class="enquiry-form-group"><label>Number of Guests</label><input name="guestCount" type="number" min="1" value="1"></div>
-                        <div class="enquiry-form-group full"><label>Purpose / Meeting Agenda</label><textarea name="purpose" placeholder="Describe the purpose or agenda" required></textarea></div><div class="enquiry-form-group full"><label>Special Requirements</label><textarea name="requirements" placeholder="Accessibility, documents, room setup, equipment"></textarea></div>
-                        <div class="enquiry-form-group"><label>Appointment Status</label><select name="status"><option>Scheduled</option><option>Confirmed</option><option>Checked In</option><option>In Progress</option><option>Completed</option><option>Cancelled</option><option>No Show</option><option>Rescheduled</option></select></div><div class="enquiry-form-group"><label>Confirmation Method</label><select name="confirmationMethod"><option>Phone</option><option>Email</option><option>SMS</option><option>WhatsApp</option><option>In Person</option><option>Not Confirmed</option></select></div><div class="enquiry-form-group"><label>Reminder Date</label><input name="reminderDate" type="date"></div><div class="enquiry-form-group"><label>Created By</label><input name="createdBy" placeholder="Signed-in account owner" readonly required></div><div class="enquiry-form-group"><label>Host Contact</label><input name="hostPhone" type="tel" placeholder="Host contact number"></div><div class="enquiry-form-group"><label>Visitor ID</label><input name="visitorId" placeholder="Linked visitor ID"></div><div class="enquiry-form-group full"><label>Notes</label><textarea name="notes" placeholder="Additional appointment notes"></textarea></div>
+                        <div class="enquiry-form-group"><input name="appointmentId" aria-label="Appointment ID" placeholder="Appointment ID" readonly></div><div class="enquiry-form-group"><input name="enquiryId" aria-label="Linked Enquiry" readonly placeholder="Linked Enquiry"></div><div class="enquiry-form-group"><select name="appointmentType" aria-label="Appointment Type" required><option value="">Appointment Type</option><option>Parent Meeting</option><option>Admission Meeting</option><option>Principal Meeting</option><option>Teacher Meeting</option><option>Student Meeting</option><option>Staff Meeting</option><option>Vendor / Supplier</option><option>Government / Official</option><option>Counselling</option><option>Other</option></select></div>
+                        <div class="enquiry-form-group enquiry-date-group"><input name="appointmentDate" aria-label="Appointment Date" type="date" required><span class="enquiry-date-placeholder">Appointment Date</span></div><div class="enquiry-form-group enquiry-date-group"><input name="appointmentTime" aria-label="Appointment Time" type="time" required><span class="enquiry-date-placeholder">Appointment Time</span></div><div class="enquiry-form-group"><select name="duration" aria-label="Duration"><option value="15 minutes">Duration: 15 minutes</option><option value="30 minutes" selected>Duration: 30 minutes</option><option value="45 minutes">Duration: 45 minutes</option><option value="1 hour">Duration: 1 hour</option><option value="1.5 hours">Duration: 1.5 hours</option><option value="2 hours">Duration: 2 hours</option></select></div><div class="enquiry-form-group"><select name="priority" aria-label="Priority"><option value="Normal" selected>Priority: Normal</option><option>Important</option><option>High</option><option>VIP</option></select></div>
+                        <div class="enquiry-form-group"><input name="guestName" aria-label="Visitor / Guest Name" placeholder="Visitor / Guest Name" required></div><div class="enquiry-form-group"><select name="visitorType" aria-label="Visitor Type" required><option value="">Visitor Type</option><option>Parent / Guardian</option><option>Prospective Parent</option><option>Student</option><option>Staff</option><option>Supplier / Vendor</option><option>Contractor</option><option>Government Official</option><option>Guest / VIP</option><option>Alumni</option><option>Other</option></select></div>
+                        <div class="enquiry-form-group"><input name="phone" aria-label="Phone Number" type="tel" placeholder="Phone Number" required></div><div class="enquiry-form-group"><input name="email" aria-label="Email Address" type="email" placeholder="Email Address"></div><div class="enquiry-form-group"><input name="organization" aria-label="Organization / Company" placeholder="Organization / Company"></div><div class="enquiry-form-group"><input name="relatedId" aria-label="Student / Employee ID" placeholder="Student / Employee ID"></div>
+                        <div class="enquiry-form-group"><select name="personToVisit" aria-label="Person to Visit" required disabled><option value="">Person to Visit</option></select></div><div class="enquiry-form-group"><select name="department" aria-label="Department" required><option value="">Department</option></select></div><div class="enquiry-form-group"><input name="location" aria-label="Meeting Location" placeholder="Meeting Location"></div><div class="enquiry-form-group"><input name="guestCount" aria-label="Number of Guests" type="number" min="1" value="1"></div>
+                        <div class="enquiry-form-group full"><textarea name="purpose" aria-label="Purpose / Meeting Agenda" placeholder="Purpose / Meeting Agenda" required></textarea></div><div class="enquiry-form-group full"><textarea name="requirements" aria-label="Special Requirements" placeholder="Special Requirements"></textarea></div>
+                        <div class="enquiry-form-group"><select name="status" aria-label="Appointment Status"><option value="Scheduled" selected>Appointment Status: Scheduled</option><option>Confirmed</option><option>Checked In</option><option>In Progress</option><option>Completed</option><option>Cancelled</option><option>No Show</option><option>Rescheduled</option></select></div><div class="enquiry-form-group"><select name="confirmationMethod" aria-label="Confirmation Method"><option value="" selected>Confirmation Method</option><option>Phone</option><option>Email</option><option>SMS</option><option>WhatsApp</option><option>In Person</option><option>Not Confirmed</option></select></div><div class="enquiry-form-group enquiry-date-group"><input name="reminderDate" aria-label="Reminder Date" type="date"><span class="enquiry-date-placeholder">Reminder Date</span></div><div class="enquiry-form-group"><input name="createdBy" aria-label="Created By" placeholder="Created By" readonly required></div><div class="enquiry-form-group"><input name="hostPhone" aria-label="Host Contact" type="tel" placeholder="Host Contact"></div><div class="enquiry-form-group"><input name="visitorId" aria-label="Visitor ID" placeholder="Visitor ID"></div><div class="enquiry-form-group full"><textarea name="notes" aria-label="Notes" placeholder="Notes"></textarea></div>
                     </div><div class="enquiry-form-actions"><button class="btn-secondary" type="reset" data-enquiry-clear>Clear</button><button class="btn-secondary" type="button" data-enquiry-cancel>Cancel</button><button class="btn-primary" type="submit"><i class="fas fa-save"></i> Save Appointment</button></div>
                 </form></div></div>
                 <aside class="enquiry-card enquiry-summary-card hidden"><div class="enquiry-card-header"><h3>Appointment Summary</h3><p>Review before saving.</p></div><div class="enquiry-card-body enquiry-summary"></div></aside>
             </div>
             <div class="enquiries-table"><div class="table-card"><div class="appointment-table-toolbar"><h3 class="table-title">Appointment Register</h3><div class="appointment-table-controls"><label class="appointment-table-search"><span class="sr-only">Search appointments</span><input type="search" data-appointment-search placeholder="Search appointments"></label><label class="appointment-table-filter"><span class="sr-only">Filter appointments by status</span><select data-appointment-status-filter><option value="">All statuses</option></select></label></div><button class="btn-secondary" type="button" data-enquiry-new><i class="fas fa-plus"></i> New Appointment</button></div><table><thead><tr><th>Appointment ID</th><th>Guest</th><th>Type</th><th>Date</th><th>Time</th><th>Visiting</th><th>Department</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead><tbody data-enquiry-table></tbody></table></div></div>`;
         const form = sec.querySelector('[data-enquiry-form]'); const table = sec.querySelector('[data-enquiry-table]'); const entryCard = sec.querySelector('.enquiry-entry-card'); const summaryCard = sec.querySelector('.enquiry-summary-card'); const storageKey = 'edumasterAppointments'; let editingIndex = null;
+        const updateDatePlaceholders = () => {
+            sec.querySelectorAll('.enquiry-date-group input').forEach(input => {
+                input.closest('.enquiry-date-group').classList.toggle('has-value', Boolean(input.value));
+            });
+        };
+        sec.querySelectorAll('.enquiry-date-group input').forEach(input => {
+            input.addEventListener('input', updateDatePlaceholders);
+            input.addEventListener('change', updateDatePlaceholders);
+        });
+        updateDatePlaceholders();
         const readEntries = () => { try { return JSON.parse(localStorage.getItem(storageKey)) || []; } catch (error) { return []; } }; const escape = value => String(value || '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char])); const today = () => new Date().toISOString().slice(0, 10); const nextId = () => { const year = new Date().getFullYear(); const prefix = `APT-${year}-`; const sequence = readEntries().reduce((highest, entry) => { const match = String(entry.appointmentId || '').match(/^APT-\d{4}-(\d+)$/); return match && String(entry.appointmentId).startsWith(prefix) ? Math.max(highest, Number(match[1])) : highest; }, 0) + 1; return `${prefix}${String(sequence).padStart(5, '0')}`; }; const appointmentStatuses = ['Requested','Confirmed','Checked In','In Progress','Completed','Cancelled','No Show','Rescheduled'];
-        form.elements.status.innerHTML = appointmentStatuses.map(status => `<option>${status}</option>`).join('');
+        form.elements.status.innerHTML = appointmentStatuses.map(status => `<option value="${status}"${status === 'Requested' ? ' selected' : ''}>${status === 'Requested' ? 'Appointment Status: Requested' : status}</option>`).join('');
         const linkedEnquiryInput = form.elements.enquiryId;
         const appointmentLinkGroup = linkedEnquiryInput.closest('.enquiry-form-group');
         appointmentLinkGroup.classList.add('appointment-link-group');
@@ -7178,7 +7248,7 @@ document.addEventListener('DOMContentLoaded', () => {
             };
         });
         const resetDepartmentOptions = () => departmentSelect.replaceChildren(
-            new Option('Select department', ''),
+            new Option('Department', ''),
             ...departmentGroups.map(group => new Option(group.label, group.value))
         );
         resetDepartmentOptions();
@@ -7252,7 +7322,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const updatePeopleToVisitOptions = (selectedPerson = '') => {
             const people = getPeopleForDepartment(departmentSelect.value);
             personToVisitSelect.replaceChildren(new Option(
-                people.length ? 'Select a person' : departmentSelect.value ? 'No active people found in this department' : 'Select department first',
+                people.length ? 'Person to Visit' : departmentSelect.value ? 'No active people found in this department' : 'Person to Visit',
                 ''
             ));
             people.forEach(person => {
@@ -7348,7 +7418,7 @@ document.addEventListener('DOMContentLoaded', () => {
         sec.querySelector('[data-appointment-search]').addEventListener('input', render);
         statusFilter.addEventListener('change', render);
         const updateSummary = () => renderNamedFormSummary(form, summaryCard.querySelector('.enquiry-summary'));
-        const closeForm = () => { entryCard.classList.add('hidden'); summaryCard.classList.add('hidden'); form.reset(); refreshAppointmentFamilyOptions(); syncAppointmentParentControls(); editingIndex = null; updateSummary(); };
+        const closeForm = () => { entryCard.classList.add('hidden'); summaryCard.classList.add('hidden'); form.reset(); refreshAppointmentFamilyOptions(); syncAppointmentParentControls(); editingIndex = null; updateSummary(); setTimeout(updateDatePlaceholders, 0); };
         const openForm = () => {
             entryCard.classList.remove('hidden');
             summaryCard.classList.remove('hidden');
@@ -7389,6 +7459,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             syncAppointmentParentControls();
             updateSummary();
+            updateDatePlaceholders();
             form.elements.appointmentType.focus();
         };
         form.addEventListener('input', updateSummary);
@@ -7396,6 +7467,7 @@ document.addEventListener('DOMContentLoaded', () => {
         form.addEventListener('reset', () => setTimeout(() => {
             syncAppointmentParentControls();
             updateSummary();
+            updateDatePlaceholders();
         }));
         form.addEventListener('submit', event => {
             event.preventDefault();
