@@ -10,7 +10,7 @@ function createExpensesModule() {
     let selectedId = null;
     const q = selector => sec.querySelector(selector);
     const num = value => Number.parseFloat(value) || 0;
-    const money = value => `UGX ${num(value).toLocaleString('en-UG', { maximumFractionDigits: 0 })}`;
+    const money = value => `${num(value).toLocaleString('en-UG', { maximumFractionDigits: 0 })} /=`;
     const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[char]));
     const date = value => { if (!value) return '—'; const parsed = new Date(`${value}T00:00:00`); return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' }); };
     const initials = value => String(value).split(' ').filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('');
@@ -43,7 +43,7 @@ function createExpensesModule() {
     const liveSummary = document.createElement('aside');
     liveSummary.className = 'expense-live-summary';
     liveSummary.setAttribute('aria-live', 'polite');
-    liveSummary.innerHTML = '<h3>Live Summary</h3><p>Updates as you enter expense details.</p><div class="expense-live-summary-fields"><div><span>Expense</span><strong data-expense-live="expenseName">—</strong></div><div><span>Expense ID</span><strong data-expense-live="expenseId">—</strong></div><div><span>Category</span><strong data-expense-live="category">—</strong></div><div><span>Vendor / Payee</span><strong data-expense-live="vendor">—</strong></div><div><span>Expense Date</span><strong data-expense-live="expenseDate">—</strong></div><div><span>Payment Method</span><strong data-expense-live="paymentMethod">—</strong></div><div><span>Status</span><strong data-expense-live="status">Pending</strong></div><div class="expense-live-total"><span>Amount</span><strong data-expense-live="amount">UGX 0</strong></div></div>';
+    liveSummary.innerHTML = '<h3>Live Summary</h3><p>Updates as you enter expense details.</p><div class="expense-live-summary-fields"><div><span>Expense</span><strong data-expense-live="expenseName">—</strong></div><div><span>Expense ID</span><strong data-expense-live="expenseId">—</strong></div><div><span>Category</span><strong data-expense-live="category">—</strong></div><div><span>Vendor / Payee</span><strong data-expense-live="vendor">—</strong></div><div><span>Expense Date</span><strong data-expense-live="expenseDate">—</strong></div><div><span>Payment Method</span><strong data-expense-live="paymentMethod">—</strong></div><div><span>Status</span><strong data-expense-live="status">Pending</strong></div><div class="expense-live-total"><span>Amount</span><strong data-expense-live="amount">0 /=</strong></div></div>';
     form.insertBefore(liveSummary, q('.expense-form-actions'));
     const updateLiveSummary = () => {
         const values = Object.fromEntries(new FormData(form).entries());

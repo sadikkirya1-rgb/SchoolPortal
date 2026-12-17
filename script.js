@@ -2115,25 +2115,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const teachingStaff = recordsFor('staff').filter(record => window.schoolStaffRecords?.isTeacher(record));
         setStat('teachers', dashboardData.staff.loaded ? teachingStaff.length.toLocaleString() : '—');
         setStat('parents', availableCount('parents'));
-        setStat('notices', availableCount('notices'));
-        setStat('calendarEvents', availableCount('calendarEvents'));
-        setStat('feeRecords', availableCount('fees'));
         setStat('expenseRecords', availableCount('expenses'));
-        const currentDayStart = new Date();
-        currentDayStart.setHours(0, 0, 0, 0);
-        const upcomingEventCount = recordsFor('calendarEvents').filter(event => {
-            const eventDate = dashboardDate(event);
-            return eventDate && eventDate >= currentDayStart;
-        }).length;
-        setStat('upcomingEvents', dashboardData.calendarEvents.loaded ? upcomingEventCount.toLocaleString() : '—');
-        const loadedDashboardCollections = [...dashboardSubscribedCollections]
-            .filter(collection => dashboardData[collection]?.loaded);
-        const appRecordCount = loadedDashboardCollections.reduce(
-            (total, collection) => total + recordsFor(collection).length,
-            0
-        );
-        setStat('appData', loadedDashboardCollections.length ? appRecordCount.toLocaleString() : '—');
-
         const fees = recordsFor('fees');
         const expenses = recordsFor('expenses');
         const attendance = recordsFor('attendance');
@@ -2174,14 +2156,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? sum + dashboardNumber(expense.amount)
                 : sum;
         }, 0);
-        const todayKey = dashboardDateKey(new Date());
         const datedAttendance = attendance.map(record => ({
             record,
             date: record.date ? parseDashboardDate(record.date) : null
         })).filter(item => item.date && !Number.isNaN(item.date.getTime()));
-        const attendanceToday = datedAttendance
-            .filter(item => dashboardDateKey(item.date) === todayKey)
-            .map(item => item.record);
         const attendanceInPeriod = datedAttendance
             .filter(item => dashboardDateInRange(item.date, range, true))
             .map(item => item.record);
@@ -2216,38 +2194,14 @@ document.addEventListener('DOMContentLoaded', () => {
             .filter(record => ['present', 'late'].includes(String(record.status || record.attendanceStatus || '').toLowerCase()))
             .map(record => attendanceMemberKeysFor(record).find(key => appMembers.has(key)))
             .filter(Boolean));
-        const latestAttendanceDate = datedAttendance.reduce((latest, item) => {
-            const key = dashboardDateKey(item.date);
-            return key <= todayKey && (!latest || key > dashboardDateKey(latest)) ? item.date : latest;
-        }, null);
-        const attendanceForRate = attendanceToday.length
-            ? attendanceToday
-            : latestAttendanceDate
-                ? datedAttendance
-                    .filter(item => dashboardDateKey(item.date) === dashboardDateKey(latestAttendanceDate))
-                    .map(item => item.record)
-                : [];
-        const attendedInRatePeriod = attendanceForRate.filter(record =>
-            ['present', 'late', 'excused'].includes(String(record.status || '').toLowerCase())
-        ).length;
-        setStat('earnings', dashboardData.fees.loaded && !range.invalid ? dashboardMoney(collectedInPeriod) : '—');
-        setStat('totalFees', dashboardData.fees.loaded ? dashboardMoney(totalFeesBilled) : '—');
-        setStat('outstanding', dashboardData.fees.loaded ? dashboardMoney(outstanding) : '—');
-        setStat('collectionRate', dashboardData.fees.loaded && !range.invalid && billedInPeriod > 0
-            ? `${Math.round(collectedAgainstBilled / billedInPeriod * 100)}%`
+        setStat('earnings', dashboardData.fees.loaded && !range.invalid
+            ? `UGX ${collectedInPeriod.toLocaleString('en-UG', { maximumFractionDigits: 0 })}/UGX ${totalFeesBilled.toLocaleString('en-UG', { maximumFractionDigits: 0 })}`
             : '—');
-        setStat('overdueFees', dashboardData.fees.loaded ? overdueFees.length.toLocaleString() : '—');
+        setStat('totalFees', dashboardData.fees.loaded
+            ? dashboardMoney(fees.reduce((sum, fee) => sum + feePaidAmount(fee), 0))
+            : '—');
+        setStat('outstanding', dashboardData.fees.loaded ? dashboardMoney(outstanding) : '—');
         setStat('expenses', dashboardData.expenses.loaded && !range.invalid ? dashboardMoney(expensesInPeriod) : '—');
-        setStat('attendanceRate', !dashboardData.attendance.loaded
-            ? '—'
-            : attendanceForRate.length
-                ? `${Math.round(attendedInRatePeriod / attendanceForRate.length * 100)}%`
-                : 'No records');
-        setStatDetail('attendanceRate', !dashboardData.attendance.loaded
-            ? 'Loading attendance…'
-            : !range.invalid
-                ? periodLabel
-                : 'Invalid date range');
         setStat('attendanceRecords', !dashboardData.attendance.loaded
             ? '—'
             : !range.invalid
@@ -2257,59 +2211,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const dateRangeInputs = [document.getElementById('dashboardStartDate'), document.getElementById('dashboardEndDate')];
         dateRangeInputs.forEach(input => input?.setAttribute('aria-invalid', String(Boolean(range.invalid))));
 
-        const schoolContext = document.getElementById('dashboardSchoolContext');
-        if (schoolContext) {
-            const academicYears = [...new Set(fees.map(fee => fee.academicYear).filter(Boolean))].sort();
-            schoolContext.textContent = [currentSchool?.schoolName || 'School dashboard', academicYears.at(-1)].filter(Boolean).join(' · ');
-        }
-        const dataStatus = document.getElementById('dashboardDataStatus');
-        if (dataStatus) {
-            const loadedCount = [...dashboardSubscribedCollections].filter(collection => dashboardData[collection]?.loaded).length;
-            const hasErrors = [...dashboardSubscribedCollections].some(collection => dashboardData[collection]?.error);
-            const syncIndicator = document.querySelector('.portal-sync-indicator');
-            const syncState = syncIndicator?.dataset.state;
-            const lastUpdatedLabel = dashboardLastUpdated
-                ? ` · Updated ${dashboardLastUpdated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
-                : '';
-            dataStatus.textContent = range.invalid ? 'Choose a valid date range.'
-                : !navigator.onLine ? `Offline · Showing available local data${lastUpdatedLabel}`
-                    : hasErrors ? `Some data is unavailable${lastUpdatedLabel}`
-                        : dashboardSubscribedCollections.size
-                            ? `${loadedCount} of ${dashboardSubscribedCollections.size} permitted data sources loaded${lastUpdatedLabel}${syncState === 'pending' ? ' · Syncing' : ''}`
-                            : 'No dashboard data sources are available for this account.';
-            dataStatus.dataset.state = !navigator.onLine ? 'offline' : hasErrors ? 'error' : 'ready';
-        }
-        const queue = [];
-        if (dashboardData.fees.loaded && overdueFees.length) {
-            queue.push({
-                title: `${overdueFees.length} fee ${overdueFees.length === 1 ? 'balance is' : 'balances are'} overdue`,
-                section: 'Fees'
-            });
-        }
-        if (dashboardData.notices.loaded) {
-            const drafts = recordsFor('notices').filter(notice => ['draft', 'pending', 'awaiting approval'].includes(String(notice.status || '').toLowerCase()));
-            if (drafts.length) {
-                queue.push({
-                    title: `${drafts.length} notice ${drafts.length === 1 ? 'needs' : 'need'} review`,
-                    section: 'Notice Board'
-                });
-            }
-        }
-        const absentToday = attendanceToday.filter(record => String(record.status || '').toLowerCase() === 'absent').length;
-        if (dashboardData.attendance.loaded && absentToday) {
-            queue.push({
-                title: `${absentToday} ${absentToday === 1 ? 'absence is' : 'absences are'} recorded today`,
-                section: 'Attendance'
-            });
-        }
-        const queueContainer = document.getElementById('dashboardActionQueue');
-        const queueCount = document.getElementById('dashboardQueueCount');
-        if (queueCount) queueCount.textContent = String(queue.length);
-        if (queueContainer) {
-            queueContainer.innerHTML = queue.length
-                ? queue.map(item => `<article class="dashboard-queue-item"><strong>${dashboardEscape(item.title)}</strong><button type="button" data-dashboard-open="${dashboardEscape(item.section)}">Review <i class="fas fa-arrow-right" aria-hidden="true"></i></button></article>`).join('')
-                : '';
-        }
         updateDashboardActionAccess();
 
         const students = recordsFor('students');

@@ -1048,14 +1048,6 @@ if ('serviceWorker' in navigator) {
 
 <!-- DASHBOARD -->
 
-<section class="dashboard-toolbar panel" aria-label="Dashboard controls">
-    <div class="dashboard-context">
-        <span class="dashboard-eyebrow">School overview</span>
-        <strong id="dashboardSchoolContext">Dashboard overview</strong>
-        <span id="dashboardDataStatus" role="status" aria-live="polite">Waiting for school data…</span>
-    </div>
-</section>
-
 <section class="dashboard-quick-actions panel" aria-label="Quick actions">
     <div class="dashboard-filter-tools">
         <select id="dashboardPeriod" aria-label="Dashboard date range">
@@ -1120,48 +1112,13 @@ if ('serviceWorker' in navigator) {
                 </div>
             </div>
 
-            <div class="stat-card">
-                <div class="stat-header">
-                    <div class="stat-copy">
-                        <span>Fees Collected</span>
-                        <strong data-dashboard-stat="earnings">—</strong>
-                    </div>
-                    <div class="stat-icon coral">
-                        <i class="fas fa-dollar-sign"></i>
-                    </div>
-                </div>
-            </div>
-
-            <div class="stat-card">
-                <div class="stat-header">
-                    <div class="stat-copy">
-                        <span>Notices</span>
-                        <strong data-dashboard-stat="notices">—</strong>
-                    </div>
-                    <div class="stat-icon purple">
-                        <i class="fas fa-bullhorn" aria-hidden="true"></i>
-                    </div>
-                </div>
-            </div>
-
-            <div class="stat-card">
-                <div class="stat-header">
-                    <div class="stat-copy">
-                        <span>Calendar events</span>
-                        <strong data-dashboard-stat="calendarEvents">—</strong>
-                    </div>
-                    <div class="stat-icon blue">
-                        <i class="fas fa-calendar-days" aria-hidden="true"></i>
-                    </div>
-                </div>
-            </div>
         </div>
 
         <div class="dashboard-finance-kpis" aria-label="School and fee summary">
             <article class="stat-card dashboard-kpi">
                 <div class="stat-header">
                     <div class="stat-copy">
-                        <span>Total fees billed</span>
+                        <span>System Cash</span>
                         <strong data-dashboard-stat="totalFees">—</strong>
                     </div>
                     <div class="stat-icon purple"><i class="fas fa-file-invoice-dollar" aria-hidden="true"></i></div>
@@ -1179,71 +1136,15 @@ if ('serviceWorker' in navigator) {
             <article class="stat-card dashboard-kpi">
                 <div class="stat-header">
                     <div class="stat-copy">
-                        <span>Collection rate</span>
-                        <strong data-dashboard-stat="collectionRate">—</strong>
-                    </div>
-                    <div class="stat-icon blue"><i class="fas fa-chart-line" aria-hidden="true"></i></div>
-                </div>
-            </article>
-            <article class="stat-card dashboard-kpi">
-                <div class="stat-header">
-                    <div class="stat-copy">
-                        <span>Overdue fees</span>
-                        <strong data-dashboard-stat="overdueFees">—</strong>
-                    </div>
-                    <div class="stat-icon purple"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i></div>
-                </div>
-            </article>
-            <article class="stat-card dashboard-kpi">
-                <div class="stat-header">
-                    <div class="stat-copy">
                         <span>Expenses</span>
                         <strong data-dashboard-stat="expenses">—</strong>
                     </div>
                     <div class="stat-icon gold"><i class="fas fa-receipt" aria-hidden="true"></i></div>
                 </div>
             </article>
-            <article class="stat-card dashboard-kpi">
-                <div class="stat-header">
-                    <div class="stat-copy">
-                        <span>Attendance</span>
-                        <strong data-dashboard-stat="attendanceRate">—</strong>
-                        <small data-dashboard-stat-detail="attendanceRate">Loading attendance…</small>
-                    </div>
-                    <div class="stat-icon blue"><i class="fas fa-calendar-check" aria-hidden="true"></i></div>
-                </div>
-            </article>
         </div>
 
         <div class="dashboard-finance-kpis dashboard-data-kpis" aria-label="School data summary">
-            <article class="stat-card dashboard-kpi dashboard-queue-card">
-                <div class="stat-header">
-                    <div class="stat-copy">
-                        <span>Needs attention</span>
-                        <strong id="dashboardQueueCount">—</strong>
-                    </div>
-                    <div class="stat-icon coral"><i class="fas fa-circle-exclamation" aria-hidden="true"></i></div>
-                </div>
-                <div id="dashboardActionQueue" aria-live="polite"></div>
-            </article>
-            <article class="stat-card dashboard-kpi">
-                <div class="stat-header">
-                    <div class="stat-copy">
-                        <span>App data records</span>
-                        <strong data-dashboard-stat="appData">—</strong>
-                    </div>
-                    <div class="stat-icon blue"><i class="fas fa-database" aria-hidden="true"></i></div>
-                </div>
-            </article>
-            <article class="stat-card dashboard-kpi">
-                <div class="stat-header">
-                    <div class="stat-copy">
-                        <span>Fee records</span>
-                        <strong data-dashboard-stat="feeRecords">—</strong>
-                    </div>
-                    <div class="stat-icon purple"><i class="fas fa-file-invoice" aria-hidden="true"></i></div>
-                </div>
-            </article>
             <article class="stat-card dashboard-kpi">
                 <div class="stat-header">
                     <div class="stat-copy">
@@ -1256,51 +1157,21 @@ if ('serviceWorker' in navigator) {
             <article class="stat-card dashboard-kpi">
                 <div class="stat-header">
                     <div class="stat-copy">
+                        <span>Fees Collected</span>
+                        <strong data-dashboard-stat="earnings">—</strong>
+                    </div>
+                    <div class="stat-icon coral"><i class="fas fa-dollar-sign" aria-hidden="true"></i></div>
+                </div>
+            </article>
+            <article class="stat-card dashboard-kpi">
+                <div class="stat-header">
+                    <div class="stat-copy">
                         <span>Attendance</span>
                         <strong data-dashboard-stat="attendanceRecords">—</strong>
                     </div>
                     <div class="stat-icon blue"><i class="fas fa-clipboard-check" aria-hidden="true"></i></div>
                 </div>
             </article>
-            <article class="stat-card dashboard-kpi">
-                <div class="stat-header">
-                    <div class="stat-copy">
-                        <span>Upcoming events</span>
-                        <strong data-dashboard-stat="upcomingEvents">—</strong>
-                    </div>
-                    <div class="stat-icon coral"><i class="fas fa-calendar-day" aria-hidden="true"></i></div>
-                </div>
-            </article>
-        </div>
-
-        <div class="dashboard-events-row">
-            <div class="panel calendar-panel">
-                <div class="calendar-header">
-                    <h3>Event Calendar</h3>
-                    <div class="calendar-menu-wrap">
-                        <button class="calendar-menu-button" id="dashboardCalendarMenuToggle" type="button" aria-label="Calendar options" aria-expanded="false" aria-controls="dashboardCalendarMenu"><i class="fas fa-ellipsis"></i></button>
-                        <div class="calendar-menu hidden" id="dashboardCalendarMenu">
-                            <button type="button" id="dashboardCalendarToday">Go to today</button>
-                            <button type="button" id="dashboardCalendarNextEvent">Next event</button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="calendar-month">
-                    <span id="dashboardCalendarMonth"></span>
-                    <div class="calendar-nav">
-                        <button type="button" id="dashboardCalendarPrev" aria-label="Previous month"><i class="fas fa-chevron-left"></i></button>
-                        <button type="button" id="dashboardCalendarNext" aria-label="Next month"><i class="fas fa-chevron-right"></i></button>
-                    </div>
-                </div>
-
-                <div class="calendar-grid" id="dashboardCalendarGrid"></div>
-            </div>
-
-            <div class="panel upcoming-events-panel">
-                <div class="panel-header"><h3>Upcoming Events</h3></div>
-                <div id="dashboardEvents" aria-live="polite"></div>
-            </div>
         </div>
 
         <div class="analytics-row">
@@ -1356,6 +1227,37 @@ if ('serviceWorker' in navigator) {
             <div id="dashboardNotices" aria-live="polite"></div>
         </div>
     </div>
+    <aside class="dashboard-side">
+        <div class="dashboard-events-row">
+            <div class="panel calendar-panel">
+                <div class="calendar-header">
+                    <h3>Event Calendar</h3>
+                    <div class="calendar-menu-wrap">
+                        <button class="calendar-menu-button" id="dashboardCalendarMenuToggle" type="button" aria-label="Calendar options" aria-expanded="false" aria-controls="dashboardCalendarMenu"><i class="fas fa-ellipsis"></i></button>
+                        <div class="calendar-menu hidden" id="dashboardCalendarMenu">
+                            <button type="button" id="dashboardCalendarToday">Go to today</button>
+                            <button type="button" id="dashboardCalendarNextEvent">Next event</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="calendar-month">
+                    <span id="dashboardCalendarMonth"></span>
+                    <div class="calendar-nav">
+                        <button type="button" id="dashboardCalendarPrev" aria-label="Previous month"><i class="fas fa-chevron-left"></i></button>
+                        <button type="button" id="dashboardCalendarNext" aria-label="Next month"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                </div>
+
+                <div class="calendar-grid" id="dashboardCalendarGrid"></div>
+            </div>
+
+            <div class="panel upcoming-events-panel">
+                <div class="panel-header"><h3>Upcoming Events</h3></div>
+                <div id="dashboardEvents" aria-live="polite"></div>
+            </div>
+        </div>
+    </aside>
 
 </section>
 
