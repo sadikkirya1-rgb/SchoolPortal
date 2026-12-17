@@ -2224,24 +2224,31 @@ document.addEventListener('DOMContentLoaded', () => {
             setStat('femaleShare', `${femalePercent}%`);
             const genderChart = document.getElementById('dashboardGenderChart');
             if (genderChart) {
-                genderChart.style.background = `conic-gradient(#d4a080 0 ${malePercent}%, #5f6d9c ${malePercent}% 100%)`;
                 genderChart.classList.toggle('is-male-selected', selectedGender === 'male');
                 genderChart.classList.toggle('is-female-selected', selectedGender === 'female');
+                genderChart.style.setProperty('--male-share', `${malePercent}%`);
             }
-            const genderDetail = document.getElementById('dashboardGenderDetail');
-            if (genderDetail) {
-                const selectedCount = selectedGender === 'male' ? maleCount : selectedGender === 'female' ? femaleCount : students.length;
-                const detailText = selectedGender
-                    ? `${selectedGender === 'male' ? 'Male' : 'Female'} · ${selectedCount}`
-                    : `Students · ${students.length}`;
-                genderDetail.textContent = detailText;
-            }
+            document.querySelectorAll('[data-gender-progress]').forEach(fill => {
+                const gender = fill.dataset.genderProgress;
+                const percent = gender === 'male' ? malePercent : femalePercent;
+                fill.style.flexBasis = `${percent}%`;
+                fill.setAttribute('aria-label', `${gender === 'male' ? 'Male' : 'Female'} students: ${percent}%`);
+                const track = fill.closest('[role="progressbar"]');
+                if (track) track.setAttribute('aria-valuenow', String(malePercent));
+                if (track) track.setAttribute('aria-valuetext', `Male ${malePercent}%, Female ${femalePercent}%`);
+            });
             document.querySelectorAll('[data-gender-select]').forEach(button => {
                 button.setAttribute('aria-pressed', String(button.dataset.genderSelect === selectedGender));
             });
         } else {
             setStat('maleShare', '—');
             setStat('femaleShare', '—');
+            document.querySelectorAll('[data-gender-progress]').forEach(fill => {
+                fill.style.flexBasis = '0';
+                const track = fill.closest('[role="progressbar"]');
+                track?.setAttribute('aria-valuenow', '0');
+                track?.setAttribute('aria-valuetext', 'Gender data unavailable');
+            });
         }
 
         const year = chartViewYear;
@@ -2313,9 +2320,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (calendarGrid) {
             const firstDayOffset = (currentMonth.getDay() + 6) % 7;
             const daysInMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate();
-            const eventDays = new Set(eventRecords.map(event => dashboardDate(event))
-                .filter(date => date && date.getFullYear() === currentMonth.getFullYear() && date.getMonth() === currentMonth.getMonth())
-                .map(date => date.getDate()));
+            const eventCounts = new Map();
+            eventRecords.forEach(event => {
+                const date = dashboardDate(event);
+                if (!date || date.getFullYear() !== currentMonth.getFullYear() || date.getMonth() !== currentMonth.getMonth()) return;
+                const day = date.getDate();
+                eventCounts.set(day, (eventCounts.get(day) || 0) + 1);
+            });
             const weekdayLabels = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
             calendarGrid.innerHTML = weekdayLabels.map(day => `<span>${day}</span>`).join('')
                 + Array.from({ length: firstDayOffset }, () => '<span class="mute"></span>').join('')
@@ -2324,23 +2335,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     const date = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
                     const isToday = date.toDateString() === today.toDateString();
                     const isSelected = date.toDateString() === calendarSelectedDate.toDateString();
-                    const classes = [eventDays.has(day) ? 'has-event' : '', isToday ? 'today' : '', isSelected ? 'selected' : ''].filter(Boolean).join(' ');
+                    const eventCount = eventCounts.get(day) || 0;
+                    const classes = [eventCount ? 'has-event' : '', isToday ? 'today' : '', isSelected ? 'selected' : ''].filter(Boolean).join(' ');
                     const dateKey = `${currentMonth.getFullYear()}-${String(currentMonth.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-                    return `<button type="button" class="${classes}" data-calendar-date="${dateKey}" aria-pressed="${isSelected}" aria-label="${date.toLocaleDateString(undefined, { dateStyle: 'full' })}${eventDays.has(day) ? ', has events' : ''}">${day}</button>`;
+                    const eventCountMarkup = eventCount ? `<span class="calendar-event-count" aria-hidden="true">${eventCount}</span>` : '';
+                    const eventLabel = eventCount ? `, ${eventCount} ${eventCount === 1 ? 'event' : 'events'}` : '';
+                    return `<button type="button" class="${classes}" data-calendar-date="${dateKey}" aria-pressed="${isSelected}" aria-label="${date.toLocaleDateString(undefined, { dateStyle: 'full' })}${eventLabel}">${day}${eventCountMarkup}</button>`;
                 }).join('');
-        }
-
-        const eventsContainer = document.getElementById('dashboardEvents');
-        if (eventsContainer) {
-            const selectedDay = new Date(calendarSelectedDate.getFullYear(), calendarSelectedDate.getMonth(), calendarSelectedDate.getDate());
-            const selectedEvents = eventRecords.map(event => ({ event, date: dashboardDate(event) }))
-                .filter(item => item.date && item.date.toDateString() === selectedDay.toDateString())
-                .sort((left, right) => left.date - right.date);
-            const eventsTitle = document.querySelector('.upcoming-events-panel .panel-header h3');
-            if (eventsTitle) eventsTitle.textContent = `Events · ${dashboardDateLabel(selectedDay)}`;
-            eventsContainer.innerHTML = selectedEvents.length
-                ? selectedEvents.map(({ event, date }) => `<div class="dashboard-event"><span>${dashboardEscape(dashboardDateLabel(date))}</span><strong>${dashboardEscape(event.title || event.eventName || event.name || 'School event')}</strong></div>`).join('')
-                : `<p class="dashboard-empty">${dashboardData.calendarEvents.loaded ? `No events on ${dashboardEscape(dashboardDateLabel(selectedDay))}.` : 'Event data unavailable for this account.'}</p>`;
         }
 
     }
@@ -2562,10 +2563,6 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-gender-select]').forEach(button => {
         button.addEventListener('click', () => chooseGender(button.dataset.genderSelect));
     });
-    document.getElementById('dashboardGenderToggle')?.addEventListener('click', () => {
-        chooseGender(selectedGender === 'male' ? 'female' : 'male');
-    });
-
     const calendarMenu = document.getElementById('dashboardCalendarMenu');
     const calendarMenuToggle = document.getElementById('dashboardCalendarMenuToggle');
     const closeCalendarMenu = () => {

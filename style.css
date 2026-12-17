@@ -2321,7 +2321,7 @@ body {
 
 .dashboard-shell {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 420px);
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 320px);
     gap: 18px;
     padding: 18px 18px 24px;
     background: #f4f1ee;
@@ -2371,6 +2371,7 @@ body {
 .dashboard-finance-kpis .dashboard-kpi{
     display:flex;
     align-items:center;
+    justify-content:flex-start;
     min-height:88px;
     padding:8px 12px;
 }
@@ -2433,7 +2434,7 @@ body {
 
 .analytics-row {
     display: grid;
-    grid-template-columns: minmax(0,2fr) minmax(240px, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 18px;
     margin-bottom: 18px;
 }
@@ -2533,7 +2534,7 @@ body {
     grid-template-columns: repeat(12, minmax(0, 1fr));
     align-items: end;
     gap: 10px;
-    height: 190px;
+    height: 220px;
     padding-top: 18px;
     border-bottom: 1px solid #eef1f3;
 }
@@ -2610,56 +2611,77 @@ body {
     text-align:center;
 }
 
-.donut-wrap {
+.gender-progress {
+    display: grid;
+    gap: 0;
+    margin: 0;
+}
+
+.students-panel {
+    min-height: 0;
+    padding: 8px 10px;
+}
+
+.gender-progress-labels {
+    display: none;
+}
+
+.gender-progress-track {
     display: flex;
-    justify-content: center;
-    margin: 10px 0 20px;
+    width: 100%;
+    height: 34px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #ebe7e2;
 }
 
-.donut-chart {
-    position: relative;
-    width: 170px;
-    height: 170px;
-    display: grid;
-    place-items: center;
-    padding:0;
-    border:0;
-    background:transparent;
-    cursor:pointer;
+.gender-progress-fill {
+    display: flex;
+    align-items: center;
+    flex: 0 0 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    color: #fff;
+    font: inherit;
+    transition: flex-basis .25s ease;
+    cursor: pointer;
 }
 
-.donut-ring {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: conic-gradient(#d4a080 0 55%, #5f6d9c 55% 100%);
-    mask: radial-gradient(circle at center, transparent 0 54%, #000 55% 63%, transparent 64%);
-    transition:filter .2s ease,transform .2s ease;
+.gender-progress-fill span {
+    font-size: 0.72rem;
+    font-weight: 600;
 }
 
-.donut-ring.is-male-selected{
-    filter:drop-shadow(0 0 5px rgba(212,160,128,.75));
-    transform:scale(1.04);
+.gender-progress-fill strong {
+    font-size: 0.72rem;
+    font-weight: 800;
 }
 
-.donut-ring.is-female-selected{
-    filter:drop-shadow(0 0 5px rgba(95,109,156,.75));
-    transform:scale(1.04);
+.gender-progress-fill.male {
+    justify-content: flex-start;
+    gap: 5px;
+    padding-left: 10px;
 }
 
-.donut-core {
-    width: 96px;
-    height: 96px;
-    border-radius: 50%;
-    background: rgba(255,255,255,0.84);
-    border: 1px solid #efe7e0;
-    display: grid;
-    place-items: center;
-    font-size: 0.74rem;
-    color: #595f69;
-    text-transform: uppercase;
-    text-align: center;
-    padding: 12px;
+.gender-progress-fill.female {
+    justify-content: flex-end;
+    gap: 5px;
+    padding-right: 10px;
+}
+
+.gender-progress-fill.male {
+    background: linear-gradient(90deg, #d4a080, #e7b99c);
+}
+
+.gender-progress-fill.female {
+    background: linear-gradient(90deg, #5f6d9c, #7d89b8);
+}
+
+.gender-progress.is-male-selected .gender-progress-fill.male,
+.gender-progress.is-female-selected .gender-progress-fill.female {
+    filter: brightness(.92);
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .65);
 }
 
 .legend-inline {
@@ -2788,7 +2810,7 @@ body {
     background: rgba(95, 106, 143, 0.97);
     border-color: rgba(95, 106, 143, 0.8);
     color: #fff;
-    padding: 14px 14px 18px;
+    padding: 7px 10px 8px;
 }
 
 .dashboard-events-row {
@@ -2807,7 +2829,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 18px;
+    margin-bottom: 6px;
 }
 
 .calendar-menu-wrap{
@@ -2856,7 +2878,7 @@ body {
 .calendar-header h3 {
     margin: 0;
     color: #fff;
-    font-size: 1.08rem;
+    font-size: 0.9rem;
 }
 
 .calendar-tabs {
@@ -2888,9 +2910,9 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 12px;
+    margin-bottom: 6px;
     color: #fff;
-    font-size: 0.82rem;
+    font-size: 0.76rem;
     font-weight: 600;
 }
 
@@ -2903,8 +2925,8 @@ body {
 
 .calendar-nav button {
     display: grid;
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     place-items: center;
     border: 1px solid rgba(255,255,255,0.18);
     border-radius: 8px;
@@ -2921,7 +2943,7 @@ body {
 .calendar-grid {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 6px 5px;
+    gap: 1px 3px;
     text-align: center;
     font-size: 0.68rem;
     color: rgba(255,255,255,0.9);
@@ -2931,7 +2953,7 @@ body {
 .calendar-grid button {
     display: grid;
     place-items: center;
-    min-height: 26px;
+    min-height: 18px;
     border-radius: 6px;
 }
 
@@ -2954,14 +2976,21 @@ body {
     color: rgba(255,255,255,0.45);
 }
 
-.calendar-grid button.has-event::after {
+.calendar-grid button .calendar-event-count {
     position: absolute;
-    bottom: 2px;
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
+    top: 1px;
+    right: 1px;
+    display: grid;
+    min-width: 12px;
+    height: 12px;
+    place-items: center;
+    padding: 0 3px;
+    border-radius: 999px;
     background: #f3b28d;
-    content: "";
+    color: #27272c;
+    font-size: 0.58rem;
+    font-weight: 800;
+    line-height: 1;
 }
 
 .calendar-grid button.selected {
@@ -5950,25 +5979,6 @@ input:checked + .slider:before {
     display:none !important;
 }
 
-.dashboard-event{
-    display:flex;
-    flex-direction:column;
-    gap:3px;
-    padding:10px 0;
-    border-top:1px solid #efeae6;
-}
-
-.dashboard-event span{
-    color:#7a7d84;
-    font-size:0.68rem;
-}
-
-.dashboard-event strong{
-    color:#2d3642;
-    font-size:0.8rem;
-    font-weight:600;
-}
-
 .calendar-grid .today{
     outline:1px solid rgba(255,255,255,0.55);
     outline-offset:-2px;
@@ -6155,6 +6165,7 @@ input:checked + .slider:before {
 }
 
 .main .dashboard-shell :is(.stats-strip, .dashboard-finance-kpis) .stat-header {
+    align-items: center;
     gap: 6px;
 }
 
@@ -6170,7 +6181,7 @@ input:checked + .slider:before {
 }
 
 .main .dashboard-shell :is(.stats-strip, .dashboard-finance-kpis) .stat-copy strong {
-    font-size: .68rem;
+    font-size: .76rem;
     line-height: 1.15;
     white-space: nowrap;
 }

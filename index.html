@@ -1198,23 +1198,6 @@ if ('serviceWorker' in navigator) {
                     <button type="button" data-dashboard-open="Expenses">View expense records <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
                 </div>
             </div>
-
-            <div class="panel students-panel">
-                <div class="panel-header"><h3>Student gender breakdown</h3></div>
-                <div class="donut-wrap">
-                    <button class="donut-chart" id="dashboardGenderToggle" type="button" aria-label="Toggle gender breakdown">
-                        <div class="donut-ring" id="dashboardGenderChart"></div>
-                        <div class="donut-core">
-                            <span id="dashboardGenderDetail">Students</span>
-                        </div>
-                    </button>
-                </div>
-                <div class="legend-inline">
-                    <button type="button" data-gender-select="male"><span class="dot dot-primary"></span> Male <strong data-dashboard-stat="maleShare">—</strong></button>
-                    <button type="button" data-gender-select="female"><span class="dot dot-muted"></span> Female <strong data-dashboard-stat="femaleShare">—</strong></button>
-                </div>
-                <div class="dashboard-drilldowns"><button type="button" data-dashboard-open="Students">View student records <i class="fas fa-arrow-right" aria-hidden="true"></i></button></div>
-            </div>
         </div>
 
         <div class="notice-panel panel">
@@ -1228,6 +1211,15 @@ if ('serviceWorker' in navigator) {
         </div>
     </div>
     <aside class="dashboard-side">
+        <div class="panel students-panel">
+            <div class="gender-progress" id="dashboardGenderChart" aria-label="Student gender breakdown">
+                <div class="gender-progress-track" role="progressbar" aria-label="Student gender breakdown" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <button type="button" class="gender-progress-fill male" data-gender-progress="male" data-gender-select="male" aria-label="Male students"><span>Male students</span><strong data-dashboard-stat="maleShare">—</strong></button>
+                    <button type="button" class="gender-progress-fill female" data-gender-progress="female" data-gender-select="female" aria-label="Female students"><strong data-dashboard-stat="femaleShare">—</strong><span>Female students</span></button>
+                </div>
+            </div>
+        </div>
+
         <div class="dashboard-events-row">
             <div class="panel calendar-panel">
                 <div class="calendar-header">
@@ -1250,11 +1242,6 @@ if ('serviceWorker' in navigator) {
                 </div>
 
                 <div class="calendar-grid" id="dashboardCalendarGrid"></div>
-            </div>
-
-            <div class="panel upcoming-events-panel">
-                <div class="panel-header"><h3>Upcoming Events</h3></div>
-                <div id="dashboardEvents" aria-live="polite"></div>
             </div>
         </div>
     </aside>
