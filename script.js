@@ -2939,58 +2939,6 @@ document.addEventListener('DOMContentLoaded', () => {
         renderParentPortalDashboard();
     });
 
-    const sidebarSearchInput = document.querySelector('.topbar-search input');
-    const sidebarSearchEmpty = document.createElement('p');
-    sidebarSearchEmpty.className = 'sidebar-search-empty hidden';
-    sidebarSearchEmpty.setAttribute('role', 'status');
-    sidebarSearchEmpty.textContent = 'No matching navigation items.';
-    const sidebarElement = document.getElementById('appSidebar');
-    const firstSidebarHeading = sidebarElement?.querySelector('.menu-title');
-    if (firstSidebarHeading) firstSidebarHeading.before(sidebarSearchEmpty);
-    const updateNavigationSearch = () => {
-        const query = sidebarSearchInput?.value.trim().toLocaleLowerCase() || '';
-        let visibleCount = 0;
-        document.querySelectorAll('.sidebar > .nav-links').forEach(group => {
-            const heading = group.previousElementSibling;
-            let groupVisibleCount = 0;
-            group.querySelectorAll(':scope > li').forEach(item => {
-                const link = item.querySelector('a');
-                const accessHidden = item.hidden
-                    || item.classList.contains('hidden')
-                    || item.classList.contains('account-access-hidden')
-                    || group.classList.contains('account-access-hidden')
-                    || heading?.classList.contains('account-access-hidden');
-                const label = link?.textContent.trim().toLocaleLowerCase() || '';
-                const visible = !accessHidden && (!query || label.includes(query));
-                item.classList.toggle('nav-search-hidden', !visible);
-                if (visible) {
-                    groupVisibleCount += 1;
-                    visibleCount += 1;
-                }
-            });
-            const hideGroup = Boolean(query) && groupVisibleCount === 0;
-            group.classList.toggle('nav-search-group-hidden', hideGroup);
-            heading?.classList.toggle('nav-search-group-hidden', hideGroup);
-        });
-        sidebarSearchEmpty.classList.toggle('hidden', !query || visibleCount > 0);
-    };
-    updateNavigationSearch();
-    sidebarSearchInput?.addEventListener('input', updateNavigationSearch);
-    document.addEventListener('keydown', event => {
-        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-            event.preventDefault();
-            sidebarSearchInput?.focus();
-            sidebarSearchInput?.select();
-        } else if (event.key === 'Escape' && document.activeElement === sidebarSearchInput) {
-            if (sidebarSearchInput.value) {
-                sidebarSearchInput.value = '';
-                updateNavigationSearch();
-            } else {
-                sidebarSearchInput.blur();
-            }
-        }
-    });
-
     const normalizeSectionKey = value => String(value || '')
             .trim()
             .toLowerCase()
@@ -3066,7 +3014,6 @@ document.addEventListener('DOMContentLoaded', () => {
             title.classList.toggle('account-access-hidden', !canShowGroup);
             group.classList.toggle('account-access-hidden', !canShowGroup);
         });
-        updateNavigationSearch();
         updateDashboardActionAccess();
     }
 
@@ -9471,10 +9418,6 @@ Total Amount: ${po.currency} ${po.total.toFixed(2)}
 
         link.addEventListener('click', (ev) => {
             ev.preventDefault();
-            if (sidebarSearchInput?.value) {
-                sidebarSearchInput.value = '';
-                updateNavigationSearch();
-            }
             if (window.matchMedia('(max-width: 768px)').matches) {
                 setMobileSidebarOpen(false);
             }

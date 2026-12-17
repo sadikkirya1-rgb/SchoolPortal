@@ -2165,30 +2165,6 @@ body {
 .portal-sync-indicator[data-state="synced"] i { color: #16a34a; }
 .portal-sync-indicator[data-state="idle"] i { color: #64748b; }
 
-.header-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    height: 30px;
-    padding: 0 10px;
-    border-radius: 12px;
-    background: rgba(255,255,255,0.7);
-    border: 1px solid #ece5e0;
-    font-size: 0.74rem;
-    font-weight: 600;
-    color: #4b5563;
-}
-
-.header-badge-icon {
-    display: grid;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: #f3e8ff;
-    color: #7c3aed;
-}
-
 .icon-button {
     position: relative;
     width: 36px;
@@ -3624,11 +3600,6 @@ color:#fff;
         gap: 5px;
     }
 
-    .header-badge {
-        gap: 4px;
-        padding: 0 5px;
-        font-size: 0.62rem;
-    }
 
     .icon-button {
         width: 30px;
@@ -3866,7 +3837,7 @@ color:#64748b;
 .account-access-hidden{display:none!important}
 .account-action-hidden{display:none!important}
 html.parent-portal-active .main>:is(.dashboard-toolbar,.dashboard-quick-actions,.dashboard-shell,.dashboard-main,.dashboard-quick-actions,.table-card){display:none!important}
-html.parent-portal-active :is(.topbar-search,.top-actions>.header-badge){display:none!important}
+html.parent-portal-active .topbar-search{display:none!important}
 .parent-sidebar-navigation{display:none}
 html.parent-portal-active .sidebar .parent-sidebar-navigation{display:block}
 html.parent-portal-preview-active .sidebar .parent-sidebar-navigation{display:block}
@@ -3875,7 +3846,6 @@ html.parent-portal-active .sidebar .parent-sidebar-navigation[hidden]{display:no
 .parent-sidebar-account-controls{display:none;margin:14px 10px 0;padding:14px 0 0;border-top:1px solid rgba(148,163,184,.22)}
 html.parent-portal-active .sidebar .parent-sidebar-account-controls:not([hidden]),html.parent-portal-preview-active .sidebar .parent-sidebar-account-controls:not([hidden]){display:block}
 .parent-sidebar-account-controls .top-actions{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px;width:100%;margin:0}
-.parent-sidebar-account-controls .header-badge{display:none}
 .parent-sidebar-account-controls .icon-button{width:40px;height:40px;flex:0 0 40px;border-color:rgba(148,163,184,.28);border-radius:9px;background:rgba(255,255,255,.06);color:#d7e4f2}
 .parent-sidebar-account-controls .icon-button:hover{background:rgba(255,255,255,.14);color:#fff}
 .parent-sidebar-account-controls .profile{order:1;width:100%;margin-top:4px;padding:8px;border-color:rgba(148,163,184,.22);border-radius:9px;background:rgba(255,255,255,.06);box-shadow:none;cursor:pointer}
@@ -5992,15 +5962,6 @@ input:checked + .slider:before {
         margin-right:0;
     }
 
-    .header-badge{
-        width:26px;
-        min-width:26px;
-        justify-content:center;
-        padding:0;
-    }
-
-    .header-badge > span:not(.header-badge-icon),
-    .header-badge > .fa-chevron-down,
     .profile-meta{
         display:none;
     }
