@@ -299,7 +299,7 @@ document.addEventListener('DOMContentLoaded', () => {
         photo: membership.photoURL || membership.photo || membership.profile?.photoURL || authUser.photoURL || ''
     });
 
-    const dashboardCollections = ['students', 'staff', 'parents', 'fees', 'expenses', 'notices', 'calendarEvents', 'attendance'];
+    const dashboardCollections = ['students', 'teachers', 'staff', 'parents', 'fees', 'expenses', 'notices', 'calendarEvents', 'attendance'];
     const dashboardData = Object.fromEntries(dashboardCollections.map(name => [name, { loaded: false, records: [], error: false }]));
     const studentPortalCollections = ['students', 'attendance', 'assessments', 'reportCards', 'examResults', 'timetables', 'studyMaterials', 'quizzes', 'notices', 'libraryLoans'];
     const studentPortalData = Object.fromEntries(studentPortalCollections.map(name => [
@@ -322,7 +322,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let chartViewYear = dashboardToday.getFullYear();
     let selectedChartMonth = null;
     let selectedGender = null;
-    let selectedDashboardPeriod = 'month';
+    let selectedDashboardPeriod = 'today';
 
     const dashboardNumber = value => {
         const number = typeof value === 'number' ? value : Number(String(value ?? '').replace(/[^0-9.-]/g, ''));
@@ -2088,7 +2088,7 @@ document.addEventListener('DOMContentLoaded', () => {
         lastWeek: 'Last week',
         month: 'Current month',
         year: 'This year',
-        all: 'All time'
+        all: 'All'
     })[selectedDashboardPeriod] || (range.invalid
         ? 'Invalid range'
         : `${range.start ? dashboardDateLabel(range.start) : 'Any date'} – ${range.end ? dashboardDateLabel(range.end) : 'Any date'}`);
@@ -2182,6 +2182,40 @@ document.addEventListener('DOMContentLoaded', () => {
         const attendanceToday = datedAttendance
             .filter(item => dashboardDateKey(item.date) === todayKey)
             .map(item => item.record);
+        const attendanceInPeriod = datedAttendance
+            .filter(item => dashboardDateInRange(item.date, range, true))
+            .map(item => item.record);
+        const appMemberKeysFor = record => [
+            record.id,
+            record.studentId,
+            record.teacherId,
+            record.employeeId,
+            record.staffId,
+            record.admissionNo
+        ].filter(Boolean).map(String);
+        const attendanceMemberKeysFor = record => [
+            record.memberId,
+            record.memberDisplayId,
+            record.studentId,
+            record.teacherId,
+            record.employeeId,
+            record.staffId,
+            record.admissionNo,
+            record.id
+        ].filter(Boolean).map(String);
+        const appMemberRecords = [
+            ...recordsFor('students'),
+            ...recordsFor('teachers'),
+            ...recordsFor('staff')
+        ];
+        const appMembers = new Set(appMemberRecords.flatMap(appMemberKeysFor));
+        const appMemberCount = new Set(appMemberRecords
+            .map(record => appMemberKeysFor(record)[0])
+            .filter(Boolean)).size;
+        const attendedMemberIdsInPeriod = new Set(attendanceInPeriod
+            .filter(record => ['present', 'late'].includes(String(record.status || record.attendanceStatus || '').toLowerCase()))
+            .map(record => attendanceMemberKeysFor(record).find(key => appMembers.has(key)))
+            .filter(Boolean));
         const latestAttendanceDate = datedAttendance.reduce((latest, item) => {
             const key = dashboardDateKey(item.date);
             return key <= todayKey && (!latest || key > dashboardDateKey(latest)) ? item.date : latest;
@@ -2211,12 +2245,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 : 'No records');
         setStatDetail('attendanceRate', !dashboardData.attendance.loaded
             ? 'Loading attendance…'
-            : attendanceToday.length
-                ? 'Today'
-                : latestAttendanceDate
-                    ? `Latest: ${dashboardDateLabel(latestAttendanceDate)}`
-                    : 'No attendance recorded');
-        setStat('attendanceRecords', dashboardData.attendance.loaded ? attendanceToday.length.toLocaleString() : '—');
+            : !range.invalid
+                ? periodLabel
+                : 'Invalid date range');
+        setStat('attendanceRecords', !dashboardData.attendance.loaded
+            ? '—'
+            : !range.invalid
+                ? `${attendedMemberIdsInPeriod.size}/${appMemberCount}`
+                : '—');
 
         const dateRangeInputs = [document.getElementById('dashboardStartDate'), document.getElementById('dashboardEndDate')];
         dateRangeInputs.forEach(input => input?.setAttribute('aria-invalid', String(Boolean(range.invalid))));
@@ -2573,95 +2609,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!openButton) return;
         findDashboardNavLink(openButton.dataset.dashboardOpen)?.click();
     });
-    document.getElementById('dashboardExport')?.addEventListener('click', () => {
-        const range = dashboardRange();
-        if (range.invalid) {
-            const status = document.getElementById('dashboardDataStatus');
-            if (status) status.textContent = 'Choose a valid date range before exporting.';
-            return;
-        }
-        if (!dashboardData.fees.loaded && !dashboardData.expenses.loaded) {
-            const status = document.getElementById('dashboardDataStatus');
-            if (status) status.textContent = 'No permitted fee or expense data is available to export.';
-            return;
-        }
-        const periodLabel = dashboardPeriodLabel(range);
-        const fees = dashboardData.fees.records;
-        const expenses = dashboardData.expenses.records;
-        const collectedInPeriod = fees.reduce((sum, fee) => {
-            const date = fee.paymentDate ? parseDashboardDate(fee.paymentDate) : null;
-            return dashboardDateInRange(date && !Number.isNaN(date.getTime()) ? date : null, range, true)
-                ? sum + feePaidAmount(fee)
-                : sum;
-        }, 0);
-        const outstanding = fees.reduce((sum, fee) => sum + feeOutstandingAmount(fee), 0);
-        const periodBilledFees = fees.filter(fee => {
-            const value = fee.dueDate || fee.paymentDate || fee.date;
-            const date = value ? parseDashboardDate(value) : null;
-            return dashboardDateInRange(date && !Number.isNaN(date.getTime()) ? date : null, range, true);
-        });
-        const billedInPeriod = periodBilledFees.reduce((sum, fee) => sum + feeBilledAmount(fee), 0);
-        const collectedAgainstBilled = periodBilledFees.reduce((sum, fee) => sum + Math.min(feePaidAmount(fee), feeBilledAmount(fee)), 0);
-        const expensesInPeriod = expenses.reduce((sum, expense) => {
-            const date = expense.expenseDate ? parseDashboardDate(expense.expenseDate) : null;
-            return dashboardDateInRange(date && !Number.isNaN(date.getTime()) ? date : null, range, true)
-                ? sum + dashboardNumber(expense.amount)
-                : sum;
-        }, 0);
-        const csvValue = value => {
-            const text = String(value ?? '');
-            const safeText = typeof value === 'string' && /^[\s]*[=+\-@]/.test(text) ? `'${text}` : text;
-            return `"${safeText.replace(/"/g, '""')}"`;
-        };
-        const rows = [
-            ['School dashboard report', currentSchool?.schoolName || 'School'],
-            ['Date range', periodLabel],
-            ['Generated', new Date().toLocaleString()],
-            [],
-            ['Summary', 'Metric', 'Value'],
-            ...(dashboardData.fees.loaded ? [['', 'Fees collected', collectedInPeriod], ['', 'Fee balance', outstanding], ['', 'Collection rate', billedInPeriod ? `${Math.round(collectedAgainstBilled / billedInPeriod * 100)}%` : 'Not available']] : []),
-            ...(dashboardData.expenses.loaded ? [['', 'Expenses', expensesInPeriod]] : []),
-            [],
-            ['Type', 'Date', 'Name / Description', 'Class / Category', 'Amount', 'Status']
-        ];
-        if (dashboardData.fees.loaded) {
-            fees.filter(fee => {
-                const date = fee.paymentDate ? parseDashboardDate(fee.paymentDate) : null;
-                return dashboardDateInRange(date && !Number.isNaN(date.getTime()) ? date : null, range, true);
-            }).forEach(fee => rows.push([
-                'Fee payment',
-                dashboardDateLabel(fee.paymentDate),
-                fee.studentName || fee.name || 'Student',
-                fee.studentClass || fee.className || '',
-                feePaidAmount(fee),
-                fee.status || 'Received'
-            ]));
-        }
-        if (dashboardData.expenses.loaded) {
-            expenses.filter(expense => {
-                const date = expense.expenseDate ? parseDashboardDate(expense.expenseDate) : null;
-                return dashboardDateInRange(date && !Number.isNaN(date.getTime()) ? date : null, range, true);
-            }).forEach(expense => rows.push([
-                'Expense',
-                dashboardDateLabel(expense.expenseDate),
-                expense.description || expense.name || 'Expense',
-                expense.category || '',
-                dashboardNumber(expense.amount),
-                expense.status || ''
-            ]));
-        }
-        const csv = rows.map(row => row.map(csvValue).join(',')).join('\r\n');
-        const downloadUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-        const downloadLink = document.createElement('a');
-        downloadLink.href = downloadUrl;
-        downloadLink.download = `school-dashboard-${new Date().toISOString().slice(0, 10)}.csv`;
-        document.body.append(downloadLink);
-        downloadLink.click();
-        downloadLink.remove();
-        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
-    });
-    document.getElementById('dashboardPrint')?.addEventListener('click', () => window.print());
-
     document.getElementById('dashboardCalendarPrev')?.addEventListener('click', () => {
         calendarViewMonth = new Date(calendarViewMonth.getFullYear(), calendarViewMonth.getMonth() - 1, 1);
         calendarSelectedDate = new Date(calendarViewMonth.getFullYear(), calendarViewMonth.getMonth(), 1);

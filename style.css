@@ -6055,30 +6055,48 @@ input:checked + .slider:before {
 
 .dashboard-quick-actions{
     margin-top:10px;
+    flex-direction:row !important;
+    align-items:center !important;
+    gap:8px;
 }
 
-.dashboard-quick-actions>div:first-child{
-    align-items:flex-start;
-    flex-direction:column;
-    gap:3px;
-    flex-shrink:0;
+.dashboard-filter-tools{
+    display:flex;
+    align-items:center;
+    flex:0 0 auto;
+    gap:6px;
 }
 
-.dashboard-quick-actions>div:first-child strong{color:#263248;font-size:.82rem}
-.dashboard-quick-actions>div:first-child span{color:#7a8493;font-size:.68rem}
+.dashboard-filter-tools select{
+    min-height:34px;
+    border:1px solid #dbe2ea;
+    border-radius:8px;
+    background:#fff;
+    color:#263248;
+    padding:6px 9px;
+    font:inherit;
+    font-size:.72rem;
+}
 
 .dashboard-action-buttons{
-    display:flex;
-    justify-content:flex-end;
+    display:flex !important;
+    flex-direction:row !important;
+    justify-content:flex-start;
     gap:8px;
-    flex-wrap:wrap;
+    flex-wrap:nowrap !important;
+    flex:1 1 auto;
+    width:auto;
+    min-width:0;
 }
 
 .dashboard-action-buttons button{
     display:inline-flex;
     align-items:center;
+    justify-content:center;
+    flex:1 1 0;
     gap:7px;
     min-height:34px;
+    white-space:nowrap;
     padding:7px 10px;
     border:1px solid #e2e8f0;
     border-radius:8px;
@@ -6545,8 +6563,8 @@ input:checked + .slider:before {
     .dashboard-date-range{width:100%}
     .dashboard-date-range label{flex:1;min-width:0}
     .dashboard-date-range input{width:100%;min-width:0}
-    .dashboard-quick-actions{align-items:flex-start;flex-direction:column}
-    .dashboard-action-buttons{justify-content:flex-start;width:100%}
+    .dashboard-quick-actions{align-items:center;flex-direction:row;overflow-x:auto}
+    .dashboard-action-buttons{justify-content:flex-start;flex:1 1 auto;width:auto;overflow-x:auto;flex-wrap:nowrap}
     .dashboard-finance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
     .dashboard-kpi .stat-icon{width:36px;height:36px;font-size:.8rem}
 }
