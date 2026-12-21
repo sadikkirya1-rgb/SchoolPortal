@@ -38,10 +38,11 @@
         height:62px;
         min-height:62px;
         min-width:0;
-        grid-template-columns:40px minmax(0,1fr) auto;
+        grid-template-columns:32px minmax(0,1fr) auto;
+        grid-template-rows:17px 17px 16px;
         align-items:center;
-        gap:8px;
-        padding:10px;
+        gap:0 8px;
+        padding:5px 10px;
         border:1px solid var(--fee-border);
         border-radius:12px;
         overflow:hidden;
@@ -55,24 +56,27 @@
     }
     .fee-student-card:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,#818cf8,#4f46e5,#7c3aed);opacity:.9}
     .fee-student-card:after{content:"";position:absolute;z-index:0;top:-44px;right:36px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(99,102,241,.09),transparent 70%);pointer-events:none}
-    .fee-student-card-profile,.fee-student-card-details,.fee-student-card-finance{position:relative;z-index:1;min-width:0}
-    .fee-student-card-profile{display:block;width:40px;height:40px;perspective:500px}
-    .fee-student-card-photo,.fee-student-card .fee-avatar{width:40px;height:40px;flex:none;border:2px solid #fff;border-radius:12px;box-shadow:0 3px 8px rgba(30,41,59,.16)}
+    .fee-student-card-profile,.fee-student-card-details,.fee-student-card-status,.fee-student-card-bottom{position:relative;z-index:1;min-width:0}
+    .fee-student-card-profile{display:block;grid-column:1;grid-row:1/4;width:32px;height:32px;align-self:center;perspective:500px}
+    .fee-student-card-photo,.fee-student-card .fee-avatar{width:32px;height:32px;flex:none;border:2px solid #fff;border-radius:11px;box-shadow:0 3px 8px rgba(30,41,59,.16)}
     .fee-student-card-photo{display:block;object-fit:cover}
     .fee-student-card .fee-avatar{font-size:12px}
-    .fee-student-card-details{display:grid;gap:2px}
+    .fee-student-card-details{display:grid;grid-column:2;grid-row:1;align-self:center;min-width:0}
     .fee-student-card-name{overflow:hidden;color:var(--fee-dark);font-size:12px;font-weight:750;line-height:1.15;text-overflow:ellipsis;white-space:nowrap}
-    .fee-student-card-meta{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;color:var(--fee-muted);font-size:9px;font-weight:650;line-height:1.1;white-space:nowrap}
+    .fee-student-card-status{grid-column:3;grid-row:1;justify-self:end}
+    .fee-student-card .fee-badge{max-width:100%;padding:2px 6px;font-size:9px;white-space:nowrap}
+    .fee-student-card-bottom{display:grid;grid-column:2/-1;grid-row:2/4;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:17px 16px;align-items:center;gap:0 6px;height:33px;min-width:0}
+    .fee-student-card-meta{display:flex;grid-column:1;grid-row:1;align-items:center;gap:5px;min-width:0;overflow:hidden;color:var(--fee-muted);font-size:8.5px;font-weight:650;line-height:1;white-space:nowrap}
     .fee-student-card-meta span{min-width:0;overflow:hidden;text-overflow:ellipsis}
-    .fee-student-card-meta span+span{padding-left:6px;border-left:1px solid #d5dbe6}
-    .fee-student-card-date{display:flex;align-items:center;gap:3px;min-width:0;overflow:hidden;color:#64748b;font-size:8px;font-weight:600;line-height:1;white-space:nowrap}
-    .fee-student-card-date i{flex:none;color:#818cf8;font-size:8px}
+    .fee-student-card-meta span+span{padding-left:5px;border-left:1px solid #d5dbe6}
+    .fee-student-card-class{color:#64748b;font-weight:700}
+    .fee-student-card-date{display:flex;grid-column:1;grid-row:2;align-items:center;gap:3px;min-width:0;overflow:hidden;color:#64748b;font-size:7.5px;font-weight:600;line-height:1;white-space:nowrap}
+    .fee-student-card-date i{flex:none;color:#818cf8;font-size:7.5px}
     .fee-student-card-date span{overflow:hidden;text-overflow:ellipsis}
-    .fee-student-card-finance{display:flex;height:40px;max-width:92px;flex-direction:column;align-items:flex-end;justify-content:center;gap:1px}
-    .fee-student-card .fee-badge{max-width:100%;padding:3px 6px;font-size:9px;white-space:nowrap}
-    .fee-student-card-balance{max-width:92px;overflow:hidden;color:#475569;font-size:8px;font-weight:700;line-height:1;text-overflow:ellipsis;white-space:nowrap}
-    .fee-student-card-view{display:flex;align-items:center;gap:3px;padding:2px 5px;border-radius:5px;background:#eef2ff;color:#4338ca;font-size:8px;font-weight:750;line-height:1;white-space:nowrap}
-    .fee-student-card-view i{font-size:8px}
+    .fee-student-card-balance{grid-column:3;grid-row:1;justify-self:end;max-width:100%;overflow:hidden;color:#475569;font-size:8px;font-weight:700;line-height:1;text-overflow:ellipsis;white-space:nowrap}
+    .fee-student-card-paid{grid-column:3;grid-row:2;justify-self:end;max-width:100%;overflow:hidden;color:#047857;font-size:8px;font-weight:700;line-height:1;text-overflow:ellipsis;white-space:nowrap}
+    .fee-student-card-view{display:flex;grid-column:2;grid-row:1;min-height:16px;justify-self:center;align-items:center;justify-content:center;gap:4px;padding:2px 7px;border:1px solid #c7d2fe;border-radius:6px;background:linear-gradient(135deg,#eef2ff,#e0e7ff);color:#4338ca;font-size:9px;font-weight:750;line-height:1;white-space:nowrap;box-shadow:0 2px 4px rgba(79,70,229,.1);transform:translateX(4px)}
+    .fee-student-card-view i{font-size:9px}
     .fee-student-card:active{transform:perspective(700px) scale(.985) translateY(1px);box-shadow:0 1px 3px rgba(15,23,42,.08),inset 0 2px 4px rgba(15,23,42,.07)}
     .fee-student-card:focus-visible{outline:3px solid #a5b4fc;outline-offset:1px}
     .fee-student-card:nth-child(2){animation-delay:25ms}
