@@ -6864,3 +6864,38 @@ html.parent-portal-preview-active .topbar .welcome,html.parent-portal-preview-ac
     .parent-fee-statement-preview .fee-document{max-width:none;padding:0;border:0;border-radius:0;box-shadow:none}
     .fee-document-header,.fee-document-summary,.fee-document-section,.fee-document-footer{break-inside:avoid}
 }
+@media(max-width:640px){
+    .main .dashboard-quick-actions{
+        display:flex;
+        flex-direction:row!important;
+        flex-wrap:nowrap;
+        align-items:center;
+        gap:8px;
+        overflow-x:auto;
+        overflow-y:hidden;
+        white-space:nowrap;
+        scrollbar-width:thin;
+    }
+    .main .dashboard-quick-actions .dashboard-filter-tools{flex:0 0 auto;width:auto}
+    .main .dashboard-quick-actions .dashboard-filter-tools select{min-width:94px;min-height:40px}
+    .main .dashboard-quick-actions .dashboard-date-range{flex:0 0 auto;width:auto}
+    .main .dashboard-quick-actions .dashboard-action-buttons{
+        display:flex!important;
+        flex:0 0 auto;
+        flex-wrap:nowrap!important;
+        gap:7px;
+        width:max-content;
+        min-width:max-content;
+        overflow:visible;
+    }
+    .main .dashboard-quick-actions .dashboard-action-buttons button{
+        flex:0 0 auto;
+        min-height:40px;
+        padding:8px 10px;
+        border-radius:8px;
+        box-shadow:none;
+        white-space:nowrap;
+        text-align:center;
+    }
+    .main .dashboard-quick-actions .dashboard-mobile-only-action:not([hidden]){display:inline-flex!important}
+}
