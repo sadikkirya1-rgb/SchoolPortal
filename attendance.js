@@ -2,7 +2,65 @@ function createAttendanceModule(category) {
     const sec=document.createElement('section');sec.className='module attendance-module';sec.id='attendanceModule';
     sec.innerHTML=`<div class="attendance-header"><div class="attendance-brand"><div class="attendance-brand-icon"><i class="fas fa-calendar-check"></i></div><div><h2>School Attendance</h2><p>Students • Teachers • Staff • Daily Attendance Management</p></div></div><button class="attendance-btn attendance-btn-primary" type="button" data-att-new><i class="fas fa-plus"></i> New Attendance</button></div><div class="attendance-stats"><div class="attendance-stat"><div class="attendance-stat-icon"><i class="fas fa-users"></i></div><div class="attendance-stat-value" data-att-stat="people">0</div><div class="attendance-stat-label">Total Members</div></div><div class="attendance-stat"><div class="attendance-stat-icon"><i class="fas fa-check"></i></div><div class="attendance-stat-value" data-att-stat="present">0</div><div class="attendance-stat-label">Present Today</div></div><div class="attendance-stat"><div class="attendance-stat-icon"><i class="fas fa-xmark"></i></div><div class="attendance-stat-value" data-att-stat="absent">0</div><div class="attendance-stat-label">Absent Today</div></div><div class="attendance-stat"><div class="attendance-stat-icon"><i class="fas fa-clock"></i></div><div class="attendance-stat-value" data-att-stat="late">0</div><div class="attendance-stat-label">Late Today</div></div><div class="attendance-stat"><div class="attendance-stat-icon"><i class="fas fa-percent"></i></div><div class="attendance-stat-value" data-att-stat="rate">0%</div><div class="attendance-stat-label">Attendance Rate</div></div></div><div class="attendance-panel attendance-editor" data-att-editor><div class="attendance-heading"><div class="attendance-heading-left"><div class="attendance-section-icon"><i class="fas fa-check"></i></div><div><h3>Attendance Entry</h3><p class="attendance-subtitle">Create and record daily attendance</p></div></div><div><span class="library-badge" data-att-editing>New Attendance</span> <button class="attendance-btn attendance-btn-light" type="button" data-att-close>Close</button></div></div><div class="attendance-fields"><div class="attendance-field"><label>Attendance Date *</label><input name="date" type="date" data-att-field></div><div class="attendance-field"><label>Academic Year</label><select name="academicYear" data-att-field><option>2026/27</option><option>2025/26</option><option>2027/28</option></select></div><div class="attendance-field"><label>Academic Period</label><select name="period" data-att-field><option>Term 1</option><option>Term 2</option><option>Term 3</option><option>Semester 1</option><option>Semester 2</option></select></div><div class="attendance-field"><label>Member Type</label><select name="memberType" data-att-field><option>Students</option><option>Teachers</option><option>Staff</option><option>All Members</option></select></div><div class="attendance-field"><label>Class / Department</label><select name="classDepartment" data-att-field><option>Grade 1</option><option>Grade 2</option><option>Grade 3</option><option>Grade 4</option><option>Grade 5</option><option>Grade 6</option><option>Grade 7</option><option>Grade 8</option><option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option><option>Teaching Staff</option><option>Administration</option><option>Support Staff</option></select></div><div class="attendance-field"><label>Section</label><select name="section" data-att-field><option>A</option><option>B</option><option>C</option><option>D</option><option>General</option></select></div><div class="attendance-field"><label>Subject / Period</label><input name="subject" placeholder="e.g. Mathematics" data-att-field></div><div class="attendance-field"><label>Teacher / Attendance Officer</label><input name="teacher" placeholder="Teacher name" data-att-field></div></div><div class="attendance-mark-panel"><div class="attendance-mark-header"><div><h3>Mark Attendance</h3><p>Select Present, Absent, Late or Excused for each member.</p></div><div class="attendance-mark-actions"><button class="attendance-btn attendance-btn-green" type="button" data-att-all="Present">✓ All Present</button><button class="attendance-btn attendance-btn-red" type="button" data-att-all="Absent">✕ All Absent</button><button class="attendance-btn attendance-btn-orange" type="button" data-att-all="Late">⏰ All Late</button></div></div><div class="attendance-member-list" data-att-members></div><div class="attendance-summary"><div class="attendance-summary-box attendance-summary-present"><strong data-att-count="Present">0</strong><span>Present</span></div><div class="attendance-summary-box attendance-summary-absent"><strong data-att-count="Absent">0</strong><span>Absent</span></div><div class="attendance-summary-box attendance-summary-late"><strong data-att-count="Late">0</strong><span>Late</span></div><div class="attendance-summary-box attendance-summary-excused"><strong data-att-count="Excused">0</strong><span>Excused</span></div></div></div><div class="attendance-form-actions"><button class="attendance-btn attendance-btn-light" type="button" data-att-reset>Reset</button><button class="attendance-btn attendance-btn-primary" type="button" data-att-save><i class="fas fa-save"></i> Save Attendance</button></div></div><div class="attendance-panel attendance-records"><div class="attendance-records-heading"><div class="attendance-record-title"><div class="attendance-section-icon"><i class="fas fa-clipboard-list"></i></div><div><h3>Attendance Records</h3><p class="attendance-subtitle">Daily attendance history and member records</p></div></div><div class="attendance-tools"><input class="attendance-search" type="search" placeholder="Search member, class, section..." data-att-search><select class="attendance-search" data-att-status><option value="">All Status</option><option>Present</option><option>Absent</option><option>Late</option><option>Excused</option></select><button class="attendance-btn attendance-btn-light" type="button" data-att-print><i class="fas fa-print"></i> Print</button><button class="attendance-btn attendance-btn-light" type="button" data-att-export><i class="fas fa-download"></i> CSV</button></div></div><div class="attendance-table-wrap"><table class="attendance-table"><thead><tr><th>#</th><th>Member</th><th>Type</th><th>Date</th><th>Time In</th><th>Time Out</th><th>Class / Department</th><th>Section</th><th>Subject</th><th>Officer</th><th>Status</th><th>Remarks</th><th>Actions</th></tr></thead><tbody data-att-table></tbody></table><div class="attendance-empty" data-att-empty>No attendance records found.</div></div></div><div class="attendance-toast" data-att-toast></div>`;
     const members = [];
-    const key='schoolAttendanceRecords';let records=JSON.parse(localStorage.getItem(key)||'[]');let state={};let editingIndex=-1;const fields=()=>Object.fromEntries([...sec.querySelectorAll('[data-att-field]')].map(field=>[field.name,field.value]));const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));const today=()=>new Date().toISOString().slice(0,10);const toast=message=>{const el=sec.querySelector('[data-att-toast]');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2400)};const filteredMembers=()=>{const type=fields().memberType;return type==='All Members'?members:members.filter(member=>member.type===type)};
+    const key='schoolAttendanceRecords';let records=JSON.parse(localStorage.getItem(key)||'[]');let state={};let editingIndex=-1;let hasUnsavedChanges=false;let loadedAttendanceDate='';const fields=()=>Object.fromEntries([...sec.querySelectorAll('[data-att-field]')].map(field=>[field.name,field.value]));const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));const today=()=>new Date().toISOString().slice(0,10);const toast=message=>{const el=sec.querySelector('[data-att-toast]');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2400)};const filteredMembers=()=>{if(editingIndex>=0){const member=rosterMemberForAttendance(records[editingIndex]);return member?[member]:[]}const type=fields().memberType;return type==='All Members'?members:members.filter(member=>member.type===type)};
+    const fieldGrid=sec.querySelector('.attendance-fields');
+    const attendanceDateInput=fieldGrid.querySelector('[name="date"]');
+    const attendanceDateField=attendanceDateInput.closest('.attendance-field');
+    const academicYearField=fieldGrid.querySelector('[name="academicYear"]').closest('.attendance-field');
+    const academicPeriodField=fieldGrid.querySelector('[name="period"]').closest('.attendance-field');
+    const memberTypeField=fieldGrid.querySelector('[name="memberType"]').closest('.attendance-field');
+    const classField=fieldGrid.querySelector('[name="classDepartment"]').closest('.attendance-field');
+    const sectionField=fieldGrid.querySelector('[name="section"]').closest('.attendance-field');
+    const subjectField=fieldGrid.querySelector('[name="subject"]').closest('.attendance-field');
+    const teacherField=fieldGrid.querySelector('[name="teacher"]').closest('.attendance-field');
+    attendanceDateField.classList.add('attendance-field-date');
+    academicYearField.classList.add('attendance-field-year');
+    academicPeriodField.classList.add('attendance-field-period');
+    memberTypeField.classList.add('attendance-field-type');
+    classField.classList.add('attendance-field-class');
+    sectionField.classList.add('attendance-field-section');
+    subjectField.classList.add('attendance-field-subject');
+    teacherField.classList.add('attendance-field-teacher');
+    const dateControl=document.createElement('div');
+    dateControl.className='attendance-date-control';
+    const todayButton=document.createElement('button');
+    todayButton.className='attendance-today-btn';
+    todayButton.type='button';
+    todayButton.dataset.attToday='';
+    todayButton.textContent='Today';
+    attendanceDateInput.replaceWith(dateControl);
+    dateControl.append(attendanceDateInput,todayButton);
+    const markActions=sec.querySelector('.attendance-mark-actions');
+    const rosterSearch=document.createElement('input');
+    rosterSearch.className='attendance-roster-search';
+    rosterSearch.type='search';
+    rosterSearch.placeholder='Search students by name or ID';
+    rosterSearch.setAttribute('aria-label','Search attendance roster');
+    rosterSearch.dataset.attRosterSearch='';
+    const rosterCount=document.createElement('span');
+    rosterCount.className='attendance-roster-count';
+    rosterCount.dataset.attRosterCount='';
+    rosterCount.setAttribute('role','status');
+    rosterCount.setAttribute('aria-live','polite');
+    const markAllPresent=document.createElement('button');
+    markAllPresent.className='attendance-btn attendance-btn-green';
+    markAllPresent.type='button';
+    markAllPresent.dataset.attAll='Present';
+    markAllPresent.title='Mark everyone in the selected roster present. Individual statuses can still be changed before saving.';
+    markAllPresent.innerHTML='<i class="fas fa-check" aria-hidden="true"></i> Mark all present';
+    markActions.replaceChildren(rosterSearch,rosterCount,markAllPresent);
+    const unmarkedSummary=document.createElement('div');
+    unmarkedSummary.className='attendance-summary-box attendance-summary-unmarked';
+    unmarkedSummary.innerHTML='<strong data-att-count="Unmarked">0</strong><span>Unmarked</span>';
+    sec.querySelector('.attendance-summary').appendChild(unmarkedSummary);
+    const saveStatus=document.createElement('span');
+    saveStatus.className='attendance-save-status';
+    saveStatus.dataset.attSaveStatus='';
+    saveStatus.setAttribute('role','status');
+    saveStatus.setAttribute('aria-live','polite');
+    sec.querySelector('.attendance-form-actions').prepend(saveStatus);
+    const setSaveStatus=message=>{saveStatus.textContent=message};
+    const markUnsaved=()=>{hasUnsavedChanges=true;setSaveStatus('Unsaved changes')};
     const attendanceTableHeader = sec.querySelector('[data-att-table]')?.closest('table')?.querySelector('thead tr');
     if (attendanceTableHeader && !attendanceTableHeader.querySelector('[data-att-member-id-heading]')) {
         const memberIdHeading = document.createElement('th');
@@ -64,14 +122,26 @@ function createAttendanceModule(category) {
             type,
             class: record.className || record.class || record.grade || record.department
                 || (type === 'Teachers' ? 'Teaching Staff' : type === 'Staff' ? 'Support Staff' : ''),
-            section: record.section || record.sectionName || 'General'
+            section: record.section || record.sectionName || 'General',
+            photo: record.photo || record.photoURL || record.photoUrl || record.profilePhoto || record.imageUrl || ''
         };
+    };
+    const attendanceRecordForMember=(member,date=fields().date)=>records.find(record=>
+        record.date===date
+        && [record.memberId,record.studentId,record.memberDisplayId].filter(Boolean).map(String)
+            .some(identifier=>identifier===member.id||identifier===member.displayId)
+        && (!record.memberType||record.memberType===member.type)
+    );
+    const initialAttendanceState=member=>{
+        const record=attendanceRecordForMember(member);
+        return {status:record?.status||'',note:record?.remarks||''};
     };
     const rosterMemberForAttendance = record => {
         const identifiers = [record.memberId, record.studentId, record.memberDisplayId]
             .filter(Boolean).map(String);
-        return allRosterMembers.find(member => identifiers.includes(member.id)
-            || identifiers.includes(member.displayId));
+        return allRosterMembers.find(member =>
+            (identifiers.includes(member.id) || identifiers.includes(member.displayId))
+            && (!record.memberType || member.type === record.memberType));
     };
     const visibleAttendanceRecords = () => rosterReady
         ? records.filter(record => rosterMemberForAttendance(record))
@@ -121,7 +191,7 @@ function createAttendanceModule(category) {
                     allRosterMembers = [...otherMembers, ...sourceMembers];
                     applyRosterFilters();
                     sourceMembers.forEach(member => {
-                        state[member.id] ||= { status: 'Present', note: '' };
+                        state[member.id] ||= initialAttendanceState(member);
                     });
                     renderMembers();
                     updateStats();
@@ -158,9 +228,12 @@ function createAttendanceModule(category) {
         renderRegister();
     });
     const summary = () => {
-        ['Present', 'Absent', 'Late', 'Excused'].forEach(status => {
+        const selected=filteredMembers();
+        ['Present', 'Absent', 'Late', 'Excused', 'Unmarked'].forEach(status => {
             sec.querySelector(`[data-att-count="${status}"]`).textContent =
-                Object.values(state).filter(item => item.status === status).length;
+                status==='Unmarked'
+                    ?selected.filter(member=>!state[member.id]?.status).length
+                    :selected.filter(member=>state[member.id]?.status===status).length;
         });
     };
     const connectAttendanceRecords = async () => {
@@ -176,6 +249,10 @@ function createAttendanceModule(category) {
             attendanceSubscription = await api.subscribe('attendance', cloudRecords => {
                 if (attendanceIdentityKey !== identityKey) return;
                 records = cloudRecords.filter(record => record.deleted !== true);
+                allRosterMembers.forEach(member => {
+                    if(!hasUnsavedChanges||!state[member.id])state[member.id]=initialAttendanceState(member);
+                });
+                renderMembers();
                 render();
                 renderRegister();
             });
@@ -188,14 +265,21 @@ function createAttendanceModule(category) {
     const renderMembers = () => {
         const list = sec.querySelector('[data-att-members]');
         list.replaceChildren();
-        filteredMembers().forEach((member, index) => {
-            const item = state[member.id] || { status: 'Present', note: '' };
+        const selected=filteredMembers();
+        const query=rosterSearch.value.trim().toLowerCase();
+        const visible=selected.filter(member=>`${member.name} ${member.displayId} ${member.id} ${member.class} ${member.section}`.toLowerCase().includes(query));
+        visible.forEach((member, index) => {
+            const item = state[member.id] || initialAttendanceState(member);
             state[member.id] = item;
+            const initials=member.name.split(' ').map(part=>part[0]).join('').slice(0,2).toUpperCase();
+            const avatar=member.photo
+                ?`<img class="attendance-member-avatar attendance-member-photo" src="${escape(member.photo)}" alt="" aria-hidden="true">`
+                :`<div class="attendance-member-avatar" aria-hidden="true">${escape(initials)}</div>`;
             const row = document.createElement('div');
             row.className = 'attendance-member-row';
             row.innerHTML = `<div class="attendance-member-number">${index + 1}</div>
-                <div class="attendance-member-info"><div class="attendance-member-avatar">${member.name.split(' ').map(part => part[0]).join('').slice(0, 2).toUpperCase()}</div>
-                    <div><div class="attendance-member-name">${escape(member.name)}</div><div class="attendance-member-meta">${escape(member.id)} • ${escape(member.class)} - ${escape(member.section)}</div></div>
+                <div class="attendance-member-info">${avatar}
+                    <div class="attendance-member-identity"><div class="attendance-member-name">${escape(member.name)}</div><div class="attendance-member-meta">ID ${escape(member.displayId)} · ${escape(member.class)} - ${escape(member.section)}</div></div>
                 </div>
                 <div class="attendance-status-buttons" role="group" aria-label="Attendance status for ${escape(member.name)}">
                     ${['Present', 'Absent', 'Late', 'Excused'].map(status => `<button type="button" class="attendance-status-btn ${status.toLowerCase()} ${item.status === status ? 'active' : ''}" data-att-member="${escape(member.id)}" data-att-status-value="${status}" aria-pressed="${item.status === status}"><span class="attendance-status-mark" aria-hidden="true">${status === 'Present' ? '✓' : status === 'Absent' ? '×' : status === 'Late' ? '◷' : 'E'}</span><span>${status}</span></button>`).join('')}
@@ -203,14 +287,33 @@ function createAttendanceModule(category) {
                 <div class="attendance-note"><input aria-label="Remark for ${escape(member.name)}" placeholder="Remark" value="${escape(item.note)}" data-att-note="${escape(member.id)}"></div>`;
             list.appendChild(row);
         });
+        if(!visible.length){
+            const empty=document.createElement('div');
+            empty.className='attendance-roster-empty';
+            empty.textContent=query?'No roster members match your search.':'No members are available for this selection.';
+            list.appendChild(empty);
+        }
+        rosterCount.textContent=`Showing ${visible.length} of ${selected.length} members`;
         summary();
     };
     const loadMembers = () => {
+        const selectedDate=fields().date;
+        const previousState=state;
         state = {};
-        filteredMembers().forEach(member => { state[member.id] = { status: 'Present', note: '' }; });
+        allRosterMembers.forEach(member => {
+            state[member.id]=selectedDate===loadedAttendanceDate&&previousState[member.id]
+                ?previousState[member.id]
+                :initialAttendanceState(member);
+        });
+        if(selectedDate!==loadedAttendanceDate){
+            hasUnsavedChanges=false;
+            setSaveStatus('');
+        }
+        loadedAttendanceDate=selectedDate;
         renderMembers();
     };
-    const reset = () => {
+    const reset = (confirmDiscard=false) => {
+        if(confirmDiscard&&hasUnsavedChanges&&!confirm('Discard unsaved attendance changes?'))return false;
         editingIndex = -1;
         const defaults = {
             date: today(), academicYear: '2026/27', period: 'Term 1', memberType: 'Students',
@@ -218,8 +321,13 @@ function createAttendanceModule(category) {
         };
         sec.querySelectorAll('[data-att-field]').forEach(field => { field.value = defaults[field.name] ?? ''; });
         sec.querySelector('[data-att-editing]').textContent = 'New Attendance';
+        rosterSearch.value='';
+        state={};
+        hasUnsavedChanges=false;
+        setSaveStatus('');
         applyRosterFilters();
         loadMembers();
+        return true;
     };
     const updateStats = () => {
         const current = visibleAttendanceRecords().filter(record => record.date === today());
@@ -479,21 +587,39 @@ function createAttendanceModule(category) {
             button.disabled = false;
         }
     });
-    sec.querySelector('[data-att-new]').addEventListener('click', () => { reset(); open(); });
+    sec.querySelector('[data-att-new]').addEventListener('click', () => { if(reset(true))open(); });
     sec.querySelector('[data-att-close]').addEventListener('click', () => {
+        if(hasUnsavedChanges&&!confirm('Discard unsaved attendance changes and close?'))return;
         sec.querySelector('[data-att-editor]').classList.remove('is-open');
         editingIndex = -1;
     });
-    sec.querySelector('[data-att-reset]').addEventListener('click', () => { reset(); toast('Attendance form reset.'); });
+    sec.querySelector('[data-att-reset]').addEventListener('click', () => {
+        if(reset(true))toast('Attendance form reset.');
+    });
     sec.querySelectorAll('[data-att-field]').forEach(field => field.addEventListener('change', () => {
         if (field.name === 'memberType') loadMembers();
+        if (field.name === 'date' && field.value !== loadedAttendanceDate) {
+            if(hasUnsavedChanges&&!confirm('Discard unsaved attendance changes and load another date?')){
+                field.value=loadedAttendanceDate;
+                return;
+            }
+            loadMembers();
+        }
     }));
+    todayButton.addEventListener('click',()=>{
+        const nextDate=today();
+        if(nextDate===loadedAttendanceDate)return;
+        if(hasUnsavedChanges&&!confirm('Discard unsaved attendance changes and load today?'))return;
+        attendanceDateInput.value=nextDate;
+        loadMembers();
+    });
     ['classDepartment', 'section'].forEach(name => {
         sec.querySelector(`[name="${name}"]`).addEventListener('change', () => {
             applyRosterFilters();
             loadMembers();
         });
     });
+    rosterSearch.addEventListener('input',renderMembers);
     sec.querySelector('[data-att-members]').addEventListener('click', event => {
         const button = event.target.closest('[data-att-member]');
         if (!button) return;
@@ -505,24 +631,45 @@ function createAttendanceModule(category) {
             option.classList.toggle('active', selected);
             option.setAttribute('aria-pressed', String(selected));
         });
+        markUnsaved();
         summary();
     });
     sec.querySelector('[data-att-members]').addEventListener('input', event => {
         const input = event.target.closest('[data-att-note]');
-        if (input) state[input.dataset.attNote].note = input.value;
+        if (input) {
+            state[input.dataset.attNote].note = input.value;
+            markUnsaved();
+        }
     });
     sec.querySelectorAll('[data-att-all]').forEach(button => button.addEventListener('click', () => {
-        Object.values(state).forEach(item => item.status = button.dataset.attAll);
+        filteredMembers().forEach(member => {
+            state[member.id] ||= initialAttendanceState(member);
+            state[member.id].status=button.dataset.attAll;
+        });
+        markUnsaved();
         renderMembers();
     }));
-    sec.querySelector('[data-att-save]').addEventListener('click', async () => {
+    const saveButton=sec.querySelector('[data-att-save]');
+    saveButton.addEventListener('click', async () => {
         const data = fields();
         if (!data.date) return toast('Please select the attendance date.');
-        const selected = filteredMembers();
+        const selected = editingIndex >= 0
+            ? [rosterMemberForAttendance(records[editingIndex])].filter(Boolean)
+            : filteredMembers();
+        if (!selected.length) {
+            setSaveStatus('No members to save');
+            return toast('No roster members are available for this selection.');
+        }
+        const unmarked=selected.filter(member=>!state[member.id]?.status);
+        if(unmarked.length){
+            setSaveStatus(`${unmarked.length} member${unmarked.length===1?'':'s'} still unmarked`);
+            return toast(`Mark attendance for all ${unmarked.length} unmarked member${unmarked.length===1?'':'s'} before saving.`);
+        }
+        saveButton.disabled=true;
+        setSaveStatus('Saving…');
         const savedRecords = selected.map(member => {
-            const item = state[member.id] || { status: 'Present', note: '' };
-            const existing = records.find(record => record.date === data.date
-                && record.memberId === member.id && record.memberType === member.type);
+            const item = state[member.id];
+            const existing = attendanceRecordForMember(member,data.date);
             const record = {
                 ...(existing || {}),
                 id: existing?.id || `ATT-${Date.now()}-${member.id}`,
@@ -542,13 +689,8 @@ function createAttendanceModule(category) {
                 remarks: item.note || '',
                 createdAt: new Date().toISOString()
             };
-            records = records.filter(existing => !(existing.date === record.date
-                && existing.memberId === record.memberId && existing.memberType === record.memberType));
-            records.unshift(record);
             return record;
         });
-        render();
-        renderRegister();
         try {
             const api = window.schoolPortalData;
             if (api?.getIdentity?.()) {
@@ -556,14 +698,35 @@ function createAttendanceModule(category) {
                 await Promise.all(savedRecords.map(record => api.saveRecord('attendance', record.id, record)));
                 void api.sync?.();
             } else {
+                records = records.filter(existing => !savedRecords.some(record=>
+                    existing.id===record.id || (existing.date===record.date
+                    && [existing.memberId,existing.studentId,existing.memberDisplayId].filter(Boolean).map(String)
+                        .some(identifier=>identifier===record.memberId||identifier===record.memberDisplayId)
+                    && (!existing.memberType||existing.memberType===record.memberType))));
+                records.unshift(...savedRecords);
                 localStorage.setItem(key, JSON.stringify(records));
             }
+            if(api?.getIdentity?.()){
+                records=records.filter(existing=>!savedRecords.some(record=>
+                    existing.id===record.id || (existing.date===record.date
+                    && [existing.memberId,existing.studentId,existing.memberDisplayId].filter(Boolean).map(String)
+                        .some(identifier=>identifier===record.memberId||identifier===record.memberDisplayId)
+                    && (!existing.memberType||existing.memberType===record.memberType))));
+                records.unshift(...savedRecords);
+            }
+            render();
+            renderRegister();
+            hasUnsavedChanges=false;
+            setSaveStatus(`Saved ${new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`);
             toast('Attendance saved and queued for cloud sync.');
             sec.querySelector('[data-att-editor]').classList.remove('is-open');
             editingIndex = -1;
         } catch (error) {
             console.error('Attendance was not saved to school records.', error);
-            toast('Attendance could not be saved. Check your access and try again.');
+            setSaveStatus('Save failed — try again');
+            toast(error.message || 'Attendance could not be saved. Check your access and try again.');
+        } finally {
+            saveButton.disabled=false;
         }
     });
     sec.querySelector('[data-att-search]').addEventListener('input',render);sec.querySelector('[data-att-status]').addEventListener('change',render);sec.querySelector('[data-att-print]').addEventListener('click',()=>window.print());sec.querySelector('[data-att-export]').addEventListener('click',()=>{if(!records.length)return toast('No attendance records available.');const rows=[['Member ID','Member Name','Member Type','Date','Academic Year','Period','Class / Department','Section','Subject','Officer','Status','Check In','Check Out','Remarks'],...records.map(record=>[record.memberDisplayId || record.memberId,record.memberName,record.memberType,record.date,record.academicYear,record.period,record.classDepartment,record.section,record.subject,record.teacher,record.status,record.checkInAt || '',record.checkOutAt || '',record.remarks])];const csv=rows.map(row=>row.map(value=>`"${String(value??'').replace(/"/g,'""')}"`).join(',')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const link=document.createElement('a');link.href=url;link.download='school-attendance-records.csv';link.click();URL.revokeObjectURL(url);toast('Attendance exported successfully.')});
@@ -598,13 +761,19 @@ function createAttendanceModule(category) {
             alert(`ATTENDANCE RECORD\n\nMember: ${record.memberName}\nType: ${record.memberType}\nDate: ${formatDate(record.date)}\nCheck in: ${formatAttendanceTime(record.checkInAt) || 'Not recorded'}\nCheck out: ${formatAttendanceTime(record.checkOutAt) || 'Not recorded'}\nClass: ${record.classDepartment}\nSection: ${record.section}\nSubject: ${record.subject}\nOfficer: ${record.teacher}\nStatus: ${record.status}\nRemarks: ${record.remarks || 'None'}`);
             return;
         }
+        if(hasUnsavedChanges&&!confirm('Discard unsaved attendance changes and edit this record?'))return;
         editingIndex = index;
         sec.querySelectorAll('[data-att-field]').forEach(field => {
             if (record[field.name] !== undefined) field.value = record[field.name];
         });
+        applyRosterFilters();
         state = {};
-        const member = members.find(item => item.id === record.memberId);
+        rosterSearch.value='';
+        hasUnsavedChanges=false;
+        setSaveStatus('');
+        const member = rosterMemberForAttendance(record);
         if (member) state[member.id] = { status: record.status, note: record.remarks || '' };
+        loadedAttendanceDate=fields().date;
         open();
         renderMembers();
         sec.querySelector('[data-att-editing]').textContent = 'Editing Attendance';
