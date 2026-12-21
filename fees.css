@@ -15,7 +15,9 @@
         .fees-stat{min-height:94px;padding:11px;border-radius:12px}
         .fees-stat strong{font-size:17px}
         .fees-toolbar{gap:10px;padding:12px}
-        .fees-filters{gap:8px}
+        .fees-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px;width:100%}
+        .fees-filters label{grid-column:1/-1;width:100%;flex:none}
+        .fees-filters select{width:100%;min-width:0}
         .fees-filters input,.fees-filters select{min-height:44px}
         .fee-overlay{align-items:flex-end;padding:0}
         .fee-modal{max-height:calc(100dvh - env(safe-area-inset-top));border-radius:18px 18px 0 0}
