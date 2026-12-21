@@ -9,6 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="platform-admin.css">
     <link rel="stylesheet" href="table-pagination.css">
 </head>
@@ -68,13 +69,13 @@
                 </button>
                 <p class="sidebar-label">WORKSPACE</p>
                 <nav class="admin-nav">
-                    <button class="active" type="button" data-admin-nav="overview"><span aria-hidden="true">◫</span> Overview</button>
-                    <button type="button" data-admin-nav="schools"><span aria-hidden="true">▦</span> Schools</button>
-                    <button type="button" data-admin-nav="accounts"><span aria-hidden="true">♙</span> Accounts</button>
-                    <button type="button" data-admin-nav="audit"><span aria-hidden="true">◷</span> Audit log</button>
-                    <button type="button" data-admin-nav="security"><span aria-hidden="true">◇</span> Security</button>
+                    <button class="active" type="button" data-admin-nav="overview"><span aria-hidden="true"><i class="fa-solid fa-chart-pie"></i></span> Overview</button>
+                    <button type="button" data-admin-nav="schools"><span aria-hidden="true"><i class="fa-solid fa-school"></i></span> Schools</button>
+                    <button type="button" data-admin-nav="accounts"><span aria-hidden="true"><i class="fa-solid fa-users"></i></span> Accounts</button>
+                    <button type="button" data-admin-nav="audit"><span aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i></span> Audit log</button>
+                    <button type="button" data-admin-nav="security"><span aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span> Security</button>
                 </nav>
-                <a class="sidebar-back" href="./index.html"><span aria-hidden="true">←</span> School sign in</a>
+                <a class="sidebar-back" href="./index.html"><span aria-hidden="true"><i class="fa-solid fa-arrow-left"></i></span> School sign in</a>
             </aside>
             <div class="admin-main">
                 <header class="admin-topbar">
@@ -88,14 +89,14 @@
                         <button class="primary-button" id="showCreateSchoolButton" type="button"><span aria-hidden="true">＋</span> Create school</button>
                     </div>
             <div class="dashboard-stats">
-                <article class="stat-card stat-blue"><span class="stat-icon" aria-hidden="true">▦</span><span>Registered schools</span><strong id="schoolTotal">—</strong><small>Across your platform</small></article>
-                <article class="stat-card stat-green"><span class="stat-icon" aria-hidden="true">✓</span><span>Active schools</span><strong id="activeSchoolTotal">—</strong><small>Currently operational</small></article>
-                <article class="stat-card stat-violet"><span class="stat-icon" aria-hidden="true">♙</span><span>Platform accounts</span><strong id="platformAccountTotal">—</strong><small>All school members</small></article>
-                <article class="stat-card stat-teal"><span class="stat-icon" aria-hidden="true">●</span><span>Active accounts</span><strong id="activeAccountTotal">—</strong><small>Across all schools</small></article>
-                <article class="stat-card stat-violet"><span class="stat-icon" aria-hidden="true">♙</span><span>Accounts in selected school</span><strong id="accountTotal">—</strong><small>Choose a school to view accounts</small></article>
-                <article class="stat-card stat-amber"><span class="stat-icon" aria-hidden="true">⌛</span><span>Trial schools</span><strong id="trialSchoolTotal">—</strong><small>Subscription tracking</small></article>
-                <article class="stat-card stat-rose"><span class="stat-icon" aria-hidden="true">!</span><span>Suspended schools</span><strong id="suspendedSchoolTotal">—</strong><small>Require attention</small></article>
-                <article class="stat-card stat-teal"><span class="stat-icon" aria-hidden="true">♧</span><span>School admins missing</span><strong id="schoolsNeedingAdminTotal">—</strong><small>Workspaces not fully set up</small></article>
+                <article class="stat-card stat-blue"><span class="stat-icon" aria-hidden="true"><i class="fa-solid fa-school"></i></span><span>Registered schools</span><strong id="schoolTotal">—</strong><small>Across your platform</small></article>
+                <article class="stat-card stat-green"><span class="stat-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span><span>Active schools</span><strong id="activeSchoolTotal">—</strong><small>Currently operational</small></article>
+                <article class="stat-card stat-violet"><span class="stat-icon" aria-hidden="true"><i class="fa-solid fa-users"></i></span><span>Platform accounts</span><strong id="platformAccountTotal">—</strong><small>All school members</small></article>
+                <article class="stat-card stat-teal"><span class="stat-icon" aria-hidden="true"><i class="fa-solid fa-user-check"></i></span><span>Active accounts</span><strong id="activeAccountTotal">—</strong><small>Across all schools</small></article>
+                <article class="stat-card stat-violet"><span class="stat-icon" aria-hidden="true"><i class="fa-solid fa-user-group"></i></span><span>Accounts in selected school</span><strong id="accountTotal">—</strong><small>Choose a school to view accounts</small></article>
+                <article class="stat-card stat-amber"><span class="stat-icon" aria-hidden="true"><i class="fa-solid fa-hourglass-half"></i></span><span>Trial schools</span><strong id="trialSchoolTotal">—</strong><small>Subscription tracking</small></article>
+                <article class="stat-card stat-rose"><span class="stat-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span><span>Suspended schools</span><strong id="suspendedSchoolTotal">—</strong><small>Require attention</small></article>
+                <article class="stat-card stat-teal"><span class="stat-icon" aria-hidden="true"><i class="fa-solid fa-user-shield"></i></span><span>School admins missing</span><strong id="schoolsNeedingAdminTotal">—</strong><small>Workspaces not fully set up</small></article>
             </div>
                     <section class="overview-grid" aria-label="School overview charts">
                         <article class="chart-card">
@@ -105,7 +106,7 @@
                             </div>
                         </article>
                         <article class="insight-card">
-                            <span class="insight-icon" aria-hidden="true">✦</span>
+                            <span class="insight-icon" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
                             <p class="eyebrow">QUICK ACTION</p>
                             <h2>Manage your workspaces</h2>
                             <p>Create a school, review its setup, update subscription details, or manage its accounts.</p>
@@ -190,6 +191,12 @@
                         <label>Renewal / end date<input name="renewalDate" type="date"></label>
                     </div>
                     <p class="form-note">These fields are administrative tracking only. No charges or payment records are created.</p>
+                    <fieldset class="school-feature-restrictions">
+                        <legend>Hide school features</legend>
+                        <p class="form-note">Choose departments or individual navigation features to hide for this school. This controls app visibility and does not replace account permissions.</p>
+                        <div id="schoolFeatureOptions"><p class="form-note">Loading available school features…</p></div>
+                        <p class="status-message" id="schoolFeatureMessage" role="status" aria-live="polite"></p>
+                    </fieldset>
                     <div class="form-actions"><button class="primary-button" type="submit">Save school changes</button></div>
                 </form>
                 <p class="directory-result-count" id="schoolSearchSummary" role="status" aria-live="polite"></p>

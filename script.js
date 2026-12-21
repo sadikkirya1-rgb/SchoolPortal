@@ -2388,14 +2388,23 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     const canViewParentPortalSection = (collection, identity = window.schoolPortalData?.getIdentity?.()) => {
         const role = identity?.role || activeAccountPermissions?.role;
+        const sectionAccess = parentPortalSectionByCollection[collection];
+        if (sectionAccess) {
+            const disabledFeatures = new Set(Array.isArray(currentSchool?.disabledFeatures)
+                ? currentSchool.disabledFeatures
+                : []);
+            if (disabledFeatures.has(`department:${sectionAccess[0]}`)
+                || disabledFeatures.has(sectionAccess[1])) return false;
+        }
         return String(role || '').toLowerCase() !== 'parent'
             || parentPortalSectionIsGranted(collection, identity);
     };
     const canViewParentPortalCollection = (collection, identity = window.schoolPortalData?.getIdentity?.()) => {
         const role = identity?.role || activeAccountPermissions?.role;
+        if (!canViewParentPortalSection(collection, identity)) return false;
         if (isPrivilegedRole(role)) return true;
         const permissions = identity?.permissions || activeAccountPermissions?.permissions || activeAccountPermissions?.perms || {};
-        return permissions[collection]?.view === true && canViewParentPortalSection(collection, identity);
+        return permissions[collection]?.view === true;
     };
     const updateDashboardActionAccess = () => {
         const identity = window.schoolPortalData?.getIdentity?.();
@@ -3016,6 +3025,57 @@ document.addEventListener('DOMContentLoaded', () => {
         updateDashboardActionAccess();
     }
 
+    function isSchoolFeatureRestricted(title, link = null) {
+        const disabledFeatures = new Set(Array.isArray(currentSchool?.disabledFeatures)
+            ? currentSchool.disabledFeatures
+            : []);
+        const department = normalizeSectionKey(
+            title.dataset.accessSection || title.dataset.defaultLabel || title.innerText.trim()
+        );
+        const module = link
+            ? normalizeSectionKey(
+                link.dataset.accessKey
+                || link.dataset.menuId
+                || link.dataset.defaultLabel
+                || link.querySelector('.menu-item-label, span:not(.menu-item-icon)')?.textContent
+                || link.textContent
+            )
+            : '';
+        return disabledFeatures.has(`department:${department}`)
+            || Boolean(module && disabledFeatures.has(`module:${department}:${module}`));
+    }
+
+    function applySchoolFeatureRestrictions() {
+        document.querySelectorAll('.sidebar > .menu-title, .parent-sidebar-navigation > .menu-title').forEach(title => {
+            const nav = title.nextElementSibling;
+            if (!nav?.classList.contains('nav-links')) return;
+            const departmentRestricted = isSchoolFeatureRestricted(title);
+            let visibleLinks = 0;
+            nav.querySelectorAll(':scope > li').forEach(item => {
+                const link = item.querySelector('a');
+                if (!link) return;
+                item.dataset.schoolFeatureBaseHidden ??= String(item.hidden);
+                const restricted = departmentRestricted || isSchoolFeatureRestricted(title, link);
+                item.hidden = item.dataset.schoolFeatureBaseHidden === 'true' || restricted;
+                if (!item.hidden) visibleLinks += 1;
+            });
+            title.dataset.schoolFeatureBaseHidden ??= String(title.hidden);
+            nav.dataset.schoolFeatureBaseHidden ??= String(nav.hidden);
+            const emptyOrRestricted = departmentRestricted || visibleLinks === 0;
+            title.hidden = title.dataset.schoolFeatureBaseHidden === 'true' || emptyOrRestricted;
+            nav.hidden = nav.dataset.schoolFeatureBaseHidden === 'true' || emptyOrRestricted;
+        });
+    }
+
+    document.addEventListener('click', event => {
+        const link = event.target.closest('.parent-sidebar-navigation .nav-links a');
+        const title = link?.closest('.nav-links')?.previousElementSibling;
+        if (link && title && isSchoolFeatureRestricted(title, link)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+    }, true);
+
     const collectionForNavigationLabel = new Map([
         ['students', 'students'], ['children', 'students'], ['teachers', 'teachers'], ['staff directory', 'staffDirectory'],
         ['curriculum', 'curriculum'], ['streams', 'streams'], ['classes', 'classes'], ['classrooms', 'classrooms'], ['subjects', 'subjects'], ['timetables', 'timetables'],
@@ -3046,6 +3106,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const updateVisibleModuleActions = () => {
         const role = activeAccountPermissions?.role;
         const unrestrictedRole = isPrivilegedRole(role);
+        const activeLink = document.querySelector('.sidebar .nav-links a.active');
+        const activeTitle = activeLink?.closest('.nav-links')?.previousElementSibling;
+        const schoolFeatureRestricted = Boolean(activeTitle && isSchoolFeatureRestricted(activeTitle, activeLink));
         document.querySelectorAll('.main button, #addStudentBtn').forEach(button => {
             const label = [
                 button.textContent,
@@ -3062,6 +3125,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 || activeAccountPermissions?.perms?.edit === true;
             button.classList.toggle('account-action-hidden',
                 Boolean(role && !canEdit && mutationActionPattern.test(label)));
+            button.classList.toggle('school-feature-action-hidden', schoolFeatureRestricted);
         });
     };
     const navigationActionObserver = new MutationObserver(updateVisibleModuleActions);
@@ -3724,6 +3788,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const unlockDashboard = (userData) => {
         applyAccountSectionAccess(userData);
+        applySchoolFeatureRestrictions();
         renderMobileRoleNav(userData);
         document.documentElement.classList.remove('portal-login-screen');
         referenceLoginPage?.classList.add('hidden');
@@ -3748,10 +3813,19 @@ document.addEventListener('DOMContentLoaded', () => {
         const grants = sectionGrantSet(userData);
         const dashboardLink = document.getElementById('dashboardBtn');
         const dashboardTitle = dashboardLink?.closest('.nav-links')?.previousElementSibling;
-        const dashboardAllowed = isPrivilegedRole(userData.role)
-            || (dashboardTitle && dashboardLink && isSectionGranted(grants, dashboardTitle, dashboardLink));
-        if (String(userData.role || '').toLowerCase() === 'parent') {
+        const parentHomeLink = document.querySelector('.parent-sidebar-navigation [data-parent-home]');
+        const parentHomeTitle = parentHomeLink?.closest('.nav-links')?.previousElementSibling;
+        const parentHomeAllowed = !parentHomeTitle || !isSchoolFeatureRestricted(parentHomeTitle, parentHomeLink);
+        const dashboardRoleAccess = isPrivilegedRole(userData.role)
+            || Boolean(dashboardTitle && dashboardLink && isSectionGranted(grants, dashboardTitle, dashboardLink));
+        const dashboardAllowed = dashboardRoleAccess
+            && !(dashboardTitle && dashboardLink && isSchoolFeatureRestricted(dashboardTitle, dashboardLink));
+        if (String(userData.role || '').toLowerCase() === 'parent' && parentHomeAllowed) {
             showParentPortalHome({ persist: false });
+        } else if (String(userData.role || '').toLowerCase() === 'parent') {
+            showSection('accountNoSectionAccess');
+            setApplicationPage('Feature Unavailable');
+            updateBreadcrumb(['Account', 'Feature Unavailable']);
         } else if (dashboardAllowed) {
             showDashboard({ persist: false });
             restoreSavedSection();
@@ -3794,7 +3868,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 currentSchool = {
                     id: session.schoolId,
                     schoolName: session.schoolName || cachedUser.schoolName || 'School',
-                    logoURL: session.logoURL || ''
+                    logoURL: session.logoURL || '',
+                    disabledFeatures: Array.isArray(session.disabledFeatures) ? session.disabledFeatures : []
                 };
                 schoolIdInput.value = currentSchool.id;
                 window.schoolPortalData?.setIdentity(currentSchool.id, authUser.uid, cachedUser);
@@ -3814,6 +3889,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 schoolId: currentSchool.id,
                 schoolName: currentSchool.schoolName,
                 logoURL: currentSchool.logoURL || '',
+                disabledFeatures: currentSchool.disabledFeatures,
                 userId: authUser.uid,
                 authenticated: true,
                 user
@@ -3828,7 +3904,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 currentSchool = {
                     id: session.schoolId,
                     schoolName: session.schoolName || cachedUser.schoolName || 'School',
-                    logoURL: session.logoURL || ''
+                    logoURL: session.logoURL || '',
+                    disabledFeatures: Array.isArray(session.disabledFeatures) ? session.disabledFeatures : []
                 };
                 schoolIdInput.value = currentSchool.id;
                 window.schoolPortalData?.setIdentity(session.schoolId, authenticatedUid, cachedUser);
@@ -3861,9 +3938,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const [membership, verifiedSchool] = await Promise.all([
                 firebase.getMembership(session.schoolId, authUser.uid),
-                session.schoolName
-                    ? Promise.resolve(null)
-                    : firebase.getSchool(session.schoolId)
+                firebase.getSchool(session.schoolId)
             ]);
             if (!membership || (membership.perms?.view === false && !isPrivilegedRole(membership.role))) {
                 await endRestoredSession(firebase, session);
@@ -3872,7 +3947,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const school = {
                 id: session.schoolId,
                 schoolName: session.schoolName || verifiedSchool?.schoolName || session.user?.schoolName || 'School',
-                logoURL: session.logoURL || verifiedSchool?.logoURL || ''
+                logoURL: session.logoURL || verifiedSchool?.logoURL || '',
+                disabledFeatures: verifiedSchool?.disabledFeatures || []
             };
             currentSchool = school;
             const user = { ...normalizeMember(membership, authUser), schoolName: school.schoolName };
@@ -3880,6 +3956,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 schoolId: school.id,
                 schoolName: school.schoolName,
                 logoURL: school.logoURL,
+                disabledFeatures: school.disabledFeatures,
                 userId: authUser.uid,
                 authenticated: true,
                 user
@@ -3951,6 +4028,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 schoolId: school.id,
                 schoolName: school.schoolName,
                 logoURL: school.logoURL || '',
+                disabledFeatures: school.disabledFeatures || [],
                 userId: authUser.uid,
                 step: 2,
                 authenticated: true,
@@ -4368,7 +4446,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Visibility Logic: Hide button on sections with their own actions or no record creation
         const hideOn = ['Audit Logs', 'Backups', 'Analytics', 'Settings', 'System Settings', 'School Branding', 'School Statistics', 'EMIS Reports'];
-        addBtn.style.display = hideOn.includes(sectionLabel) ? 'none' : 'flex';
+        const featureLinks = Array.from(document.querySelectorAll('.sidebar .nav-links a, .parent-sidebar-navigation .nav-links a'));
+        const featureLabel = link => (link.querySelector('.menu-item-label, span:not(.menu-item-icon)')?.textContent || link.textContent).trim();
+        const activeLink = featureLinks.find(link => link.classList.contains('active') && featureLabel(link) === sectionLabel);
+        const featureLink = activeLink || featureLinks.find(link => featureLabel(link) === sectionLabel);
+        const featureTitle = featureLink?.closest('.nav-links')?.previousElementSibling;
+        addBtn.style.display = hideOn.includes(sectionLabel)
+            || Boolean(featureTitle && isSchoolFeatureRestricted(featureTitle, featureLink))
+            ? 'none'
+            : 'flex';
     };
 
     // --- Profile Modal Logic ---
@@ -9477,6 +9563,8 @@ Total Amount: ${po.currency} ${po.total.toFixed(2)}
 
         link.addEventListener('click', (ev) => {
             ev.preventDefault();
+            const title = link.closest('.nav-links')?.previousElementSibling;
+            if (title && isSchoolFeatureRestricted(title, link)) return;
             if (window.matchMedia('(max-width: 768px)').matches) {
                 setMobileSidebarOpen(false);
             }

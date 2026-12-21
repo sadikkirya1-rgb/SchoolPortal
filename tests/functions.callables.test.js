@@ -6,6 +6,7 @@ const unauthenticatedRequest = { auth: null, data: {} };
 
 for (const functionName of [
     'createSchool',
+    'updatePlatformSchool',
     'getLinkedSchoolRecords',
     'savePushToken',
     'removePushToken',

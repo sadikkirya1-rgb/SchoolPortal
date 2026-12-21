@@ -39,6 +39,8 @@ const registerPlatformAdminSession = call('registerPlatformAdminSession');
 const listPlatformAdminSessions = call('listPlatformAdminSessions');
 const revokePlatformAdminSessions = call('revokePlatformAdminSessions');
 const endPlatformAdminSession = call('endPlatformAdminSession');
+const featureOptionsContainer = document.getElementById('schoolFeatureOptions');
+const featureSettingsMessage = document.getElementById('schoolFeatureMessage');
 const signInForm = document.getElementById('adminSignInForm');
 const signInCard = document.getElementById('signInCard');
 const schoolCreateCard = document.getElementById('schoolCreateCard');
@@ -108,6 +110,75 @@ let adminMfaVerifier = null;
 let adminMfaVerificationId = '';
 let adminSessionHeartbeat = null;
 let selectedSchoolClasses = [];
+let schoolFeatureCatalog = [];
+
+const normalizeFeatureKey = value => String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+department$/, '')
+    .replace(/[^a-z0-9]+/g, '');
+
+async function loadSchoolFeatureCatalog() {
+    const response = await fetch('./index.html');
+    if (!response.ok) throw new Error('Unable to load the school feature list.');
+    const documentContent = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const groups = [
+        ...documentContent.querySelectorAll('.sidebar > .menu-title'),
+        ...documentContent.querySelectorAll('.parent-sidebar-navigation > .menu-title')
+    ];
+    schoolFeatureCatalog = groups.map(title => {
+        const nav = title.nextElementSibling;
+        if (!nav?.classList.contains('nav-links')) return null;
+        const department = title.dataset.accessSection || title.textContent.trim();
+        const departmentKey = `department:${normalizeFeatureKey(department)}`;
+        const features = [...nav.querySelectorAll(':scope > li > a:not([data-portal-admin-only])')]
+            .map(link => {
+                const label = link.querySelector('.menu-item-label, span:not(.menu-item-icon)')?.textContent
+                    || link.textContent;
+                const featureKey = normalizeFeatureKey(link.dataset.accessKey || link.dataset.menuId || label);
+                return label.trim() && featureKey
+                    ? { key: `module:${normalizeFeatureKey(department)}:${featureKey}`, label: label.trim() }
+                    : null;
+            })
+            .filter(Boolean);
+        return features.length ? { key: departmentKey, label: department, features } : null;
+    }).filter(Boolean);
+    if (!schoolFeatureCatalog.length) throw new Error('No school navigation features were found.');
+    renderSchoolFeatureOptions([]);
+}
+
+function renderSchoolFeatureOptions(disabledFeatures) {
+    const disabled = new Set(disabledFeatures);
+    featureOptionsContainer.replaceChildren();
+    schoolFeatureCatalog.forEach(group => {
+        const section = document.createElement('section');
+        section.className = 'school-feature-group';
+        const departmentLabel = document.createElement('label');
+        departmentLabel.className = 'school-feature-department';
+        const departmentInput = document.createElement('input');
+        departmentInput.type = 'checkbox';
+        departmentInput.name = 'disabledFeatures';
+        departmentInput.value = group.key;
+        departmentInput.checked = disabled.has(group.key);
+        departmentLabel.append(departmentInput, document.createTextNode(` Hide ${group.label}`));
+        section.appendChild(departmentLabel);
+
+        const features = document.createElement('div');
+        features.className = 'school-feature-items';
+        group.features.forEach(feature => {
+            const label = document.createElement('label');
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.name = 'disabledFeatures';
+            checkbox.value = feature.key;
+            checkbox.checked = disabled.has(feature.key);
+            label.append(checkbox, document.createTextNode(feature.label));
+            features.appendChild(label);
+        });
+        section.appendChild(features);
+        featureOptionsContainer.appendChild(section);
+    });
+}
 let passwordResetAccount = null;
 let lastCreatedAccount = null;
 let linkedRecordRequest = 0;
@@ -686,6 +757,10 @@ function openSchoolEditor(school) {
     schoolEditorForm.elements.subscriptionStatus.value = school.subscriptionStatus || 'trialing';
     schoolEditorForm.elements.billingCycle.value = school.billingCycle || 'annual';
     schoolEditorForm.elements.renewalDate.value = school.renewalDate || '';
+    renderSchoolFeatureOptions(Array.isArray(school.disabledFeatures) ? school.disabledFeatures : []);
+    featureSettingsMessage.textContent = schoolFeatureCatalog.length
+        ? ''
+        : 'Feature choices could not be loaded. Existing visibility settings will be preserved.';
     schoolEditorForm.classList.remove('hidden');
     schoolEditorForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
     schoolEditorForm.elements.name.focus();
@@ -787,6 +862,13 @@ async function displayAdmin(user) {
     signInMessage.textContent = '';
     try {
         await loadSchools();
+        try {
+            await loadSchoolFeatureCatalog();
+        } catch (error) {
+            console.error('Unable to load school feature options.', error);
+            featureOptionsContainer.textContent = 'School feature options are unavailable.';
+            featureSettingsMessage.textContent = 'Feature choices could not be loaded. Existing visibility settings will be preserved.';
+        }
         const lastPanel = sessionStorage.getItem('appAdminLastPanel');
         setActivePanel(['overview', 'schools', 'accounts', 'audit', 'security'].includes(lastPanel) ? lastPanel : 'overview');
         await Promise.allSettled([
@@ -1019,6 +1101,7 @@ schoolEditorForm.addEventListener('submit', async event => {
     setBusy(schoolEditorForm, true, 'Saving…');
     createMessage.textContent = '';
     const data = new FormData(schoolEditorForm);
+    const featureOptionsLoaded = schoolFeatureCatalog.length > 0;
     try {
         await updatePlatformSchool({
             schoolId: data.get('schoolId'),
@@ -1028,11 +1111,14 @@ schoolEditorForm.addEventListener('submit', async event => {
             subscriptionPlan: data.get('subscriptionPlan'),
             subscriptionStatus: data.get('subscriptionStatus'),
             billingCycle: data.get('billingCycle'),
-            renewalDate: data.get('renewalDate')
+            renewalDate: data.get('renewalDate'),
+            ...(schoolFeatureCatalog.length ? { disabledFeatures: data.getAll('disabledFeatures') } : {})
         });
         schoolEditorForm.classList.add('hidden');
         await loadSchools(schoolPageCursor, schoolCurrentPageOffset);
-        createMessage.textContent = 'School details and subscription tracking were updated.';
+        createMessage.textContent = featureOptionsLoaded
+            ? 'School details, subscription tracking, and feature visibility were updated.'
+            : 'School details and subscription tracking were updated; existing feature visibility settings were preserved.';
         await refreshOverviewSafely();
         if (schoolProfileRecord?.id === data.get('schoolId')) {
             schoolProfileRecord = schools.find(item => item.id === schoolProfileRecord.id) || schoolProfileRecord;

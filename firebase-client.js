@@ -133,7 +133,8 @@ async function getSchool(schoolCode) {
     return {
         id: schoolId,
         schoolName: school.name || school.schoolName || schoolId,
-        logoURL
+        logoURL,
+        disabledFeatures: Array.isArray(school.disabledFeatures) ? school.disabledFeatures : []
     };
 }
 

@@ -478,6 +478,7 @@ exports.listPlatformSchools = onCall(async request => {
             subscriptionStatus: school.subscriptionStatus || 'trialing',
             billingCycle: school.billingCycle || 'annual',
             renewalDate: school.renewalDate || '',
+            disabledFeatures: Array.isArray(school.disabledFeatures) ? school.disabledFeatures : [],
             createdAt: school.createdAt?.toDate?.().toISOString() || '',
             memberCount: count.data().count,
             schoolAdminCount: admins.data().count
@@ -577,6 +578,7 @@ exports.updatePlatformSchool = onCall(async request => {
     const subscriptionStatus = String(request.data?.subscriptionStatus || '');
     const billingCycle = String(request.data?.billingCycle || '');
     const renewalDate = String(request.data?.renewalDate || '').trim();
+    const disabledFeatures = request.data?.disabledFeatures;
     if (name.length < 2 || name.length > 120) {
         throw new HttpsError('invalid-argument', 'Enter a school name between 2 and 120 characters.');
     }
@@ -604,10 +606,16 @@ exports.updatePlatformSchool = onCall(async request => {
         || new Date(`${renewalDate}T00:00:00.000Z`).toISOString().slice(0, 10) !== renewalDate)) {
         throw new HttpsError('invalid-argument', 'Enter a valid renewal date.');
     }
+    if (disabledFeatures !== undefined && (!Array.isArray(disabledFeatures) || disabledFeatures.length > 250
+        || disabledFeatures.some(feature => typeof feature !== 'string'
+            || !/^(?:department:[a-z0-9]+|module:[a-z0-9]+:[a-z0-9]+)$/.test(feature))
+        || new Set(disabledFeatures).size !== disabledFeatures.length)) {
+        throw new HttpsError('invalid-argument', 'Choose valid school feature restrictions.');
+    }
     const schoolRef = db.doc(`schools/${schoolId}`);
     const schoolSnapshot = await schoolRef.get();
     if (!schoolSnapshot.exists) throw new HttpsError('not-found', 'School not found.');
-    await schoolRef.update({
+    const updates = {
         name,
         countryCode,
         logoURL,
@@ -617,17 +625,22 @@ exports.updatePlatformSchool = onCall(async request => {
         renewalDate,
         updatedAt: FieldValue.serverTimestamp(),
         updatedBy: request.auth.uid
-    });
+    };
+    if (disabledFeatures !== undefined) updates.disabledFeatures = disabledFeatures;
+    const savedDisabledFeatures = disabledFeatures
+        ?? (Array.isArray(schoolSnapshot.data().disabledFeatures) ? schoolSnapshot.data().disabledFeatures : []);
+    await schoolRef.update(updates);
     await writePlatformAdminAudit(request, 'school.updated', {
         schoolId,
         targetId: schoolId,
         details: {
             nameChanged: schoolSnapshot.data().name !== name,
             subscriptionPlan,
-            subscriptionStatus
+            subscriptionStatus,
+            disabledFeatureCount: savedDisabledFeatures.length
         }
     });
-    return { schoolId, name, countryCode, logoURL, subscriptionPlan, subscriptionStatus, billingCycle, renewalDate };
+    return { schoolId, name, countryCode, logoURL, subscriptionPlan, subscriptionStatus, billingCycle, renewalDate, disabledFeatures: savedDisabledFeatures };
 });
 
 exports.setPlatformSchoolStatus = onCall(async request => {

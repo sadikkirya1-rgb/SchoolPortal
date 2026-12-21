@@ -3831,6 +3831,7 @@ color:#64748b;
 .user-roles-content{display:block}
 .account-access-hidden{display:none!important}
 .account-action-hidden{display:none!important}
+.school-feature-action-hidden{display:none!important}
 html.parent-portal-active .main>:is(.dashboard-toolbar,.dashboard-quick-actions,.dashboard-shell,.dashboard-main,.dashboard-quick-actions,.table-card){display:none!important}
 html.parent-portal-active .topbar-search{display:none!important}
 .parent-sidebar-navigation{display:none}
