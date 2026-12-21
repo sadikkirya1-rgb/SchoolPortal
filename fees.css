@@ -60,14 +60,19 @@
     .fee-student-card-photo,.fee-student-card .fee-avatar{width:40px;height:40px;flex:none;border:2px solid #fff;border-radius:12px;box-shadow:0 3px 8px rgba(30,41,59,.16)}
     .fee-student-card-photo{display:block;object-fit:cover}
     .fee-student-card .fee-avatar{font-size:12px}
-    .fee-student-card-details{display:grid;gap:3px}
+    .fee-student-card-details{display:grid;gap:2px}
     .fee-student-card-name{overflow:hidden;color:var(--fee-dark);font-size:12px;font-weight:750;line-height:1.15;text-overflow:ellipsis;white-space:nowrap}
     .fee-student-card-meta{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;color:var(--fee-muted);font-size:9px;font-weight:650;line-height:1.1;white-space:nowrap}
     .fee-student-card-meta span{min-width:0;overflow:hidden;text-overflow:ellipsis}
     .fee-student-card-meta span+span{padding-left:6px;border-left:1px solid #d5dbe6}
-    .fee-student-card-finance{display:flex;height:40px;max-width:108px;flex-direction:column;align-items:flex-end;justify-content:center;gap:3px}
-    .fee-student-card .fee-badge{max-width:100%;padding:4px 7px;font-size:9px;white-space:nowrap}
-    .fee-student-card-balance{max-width:108px;overflow:hidden;color:#475569;font-size:9px;font-weight:700;line-height:1;text-overflow:ellipsis;white-space:nowrap}
+    .fee-student-card-date{display:flex;align-items:center;gap:3px;min-width:0;overflow:hidden;color:#64748b;font-size:8px;font-weight:600;line-height:1;white-space:nowrap}
+    .fee-student-card-date i{flex:none;color:#818cf8;font-size:8px}
+    .fee-student-card-date span{overflow:hidden;text-overflow:ellipsis}
+    .fee-student-card-finance{display:flex;height:40px;max-width:92px;flex-direction:column;align-items:flex-end;justify-content:center;gap:1px}
+    .fee-student-card .fee-badge{max-width:100%;padding:3px 6px;font-size:9px;white-space:nowrap}
+    .fee-student-card-balance{max-width:92px;overflow:hidden;color:#475569;font-size:8px;font-weight:700;line-height:1;text-overflow:ellipsis;white-space:nowrap}
+    .fee-student-card-view{display:flex;align-items:center;gap:3px;padding:2px 5px;border-radius:5px;background:#eef2ff;color:#4338ca;font-size:8px;font-weight:750;line-height:1;white-space:nowrap}
+    .fee-student-card-view i{font-size:8px}
     .fee-student-card:active{transform:perspective(700px) scale(.985) translateY(1px);box-shadow:0 1px 3px rgba(15,23,42,.08),inset 0 2px 4px rgba(15,23,42,.07)}
     .fee-student-card:focus-visible{outline:3px solid #a5b4fc;outline-offset:1px}
     .fee-student-card:nth-child(2){animation-delay:25ms}

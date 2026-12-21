@@ -653,7 +653,12 @@ async function listLocal(collectionName) {
             || String(collectionName === 'students'
                 ? record.recordId
                 : record.data?.studentId || record.data?.studentID || record.recordId) === selectedParentStudentId)
-        .map(record => ({ id: record.recordId, ...record.data, _syncState: record.syncState }));
+        .map(record => ({
+            id: record.recordId,
+            ...record.data,
+            ...(collectionName === 'fees' && record.recordUpdatedAt ? { _recordUpdatedAt: record.recordUpdatedAt } : {}),
+            _syncState: record.syncState
+        }));
 }
 
 async function saveRecord(collectionName, recordId, data) {
@@ -1028,17 +1033,21 @@ async function subscribe(collectionName, onRecords, filters = [], options = {}) 
     const collectionQuery = query(collection(db, 'schools', owner.schoolId, collectionName), ...constraints);
     return onSnapshot(collectionQuery, { includeMetadataChanges: true }, snapshot => {
         if (snapshot.metadata.fromCache) return;
-        const records = snapshot.docs.map(item => ({
-            key: makeKey(owner.schoolId, owner.uid, collectionName, item.id),
-            schoolId: owner.schoolId,
-            uid: owner.uid,
-            collection: collectionName,
-            recordId: item.id,
-            data: item.data().data,
-            version: item.data().version,
-            syncState: 'synced',
-            updatedAt: Date.now()
-        }));
+        const records = snapshot.docs.map(item => {
+            const snapshotData = item.data();
+            return {
+                key: makeKey(owner.schoolId, owner.uid, collectionName, item.id),
+                schoolId: owner.schoolId,
+                uid: owner.uid,
+                collection: collectionName,
+                recordId: item.id,
+                data: snapshotData.data,
+                version: snapshotData.version,
+                recordUpdatedAt: snapshotData.updatedAt || '',
+                syncState: 'synced',
+                updatedAt: Date.now()
+            };
+        });
         void (async () => {
             const database = await openDatabase();
             const visibleRecords = await new Promise((resolve, reject) => {
@@ -1062,7 +1071,12 @@ async function subscribe(collectionName, onRecords, filters = [], options = {}) 
             });
             onRecords(visibleRecords
                 .filter(record => record.data?.deleted !== true)
-                .map(record => ({ id: record.recordId, ...record.data, _syncState: record.syncState })), { source: 'cloud' });
+                .map(record => ({
+                    id: record.recordId,
+                    ...record.data,
+                    ...(collectionName === 'fees' && record.recordUpdatedAt ? { _recordUpdatedAt: record.recordUpdatedAt } : {}),
+                    _syncState: record.syncState
+                })), { source: 'cloud' });
         })().catch(error => {
             console.error(`Unable to cache the ${collectionName} collection.`, error);
             window.dispatchEvent(new CustomEvent('school-portal-sync-error', { detail: { collection: collectionName, error } }));
