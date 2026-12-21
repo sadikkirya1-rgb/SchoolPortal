@@ -120,9 +120,17 @@ function createAttendanceModule(category) {
     const reportOverlay=document.createElement('div');
     reportOverlay.className='attendance-report-overlay';
     reportOverlay.hidden=true;
-    reportOverlay.innerHTML=`<section class="attendance-report-dialog" role="dialog" aria-modal="true" aria-labelledby="attendanceReportTitle"><header class="attendance-report-header"><div class="attendance-report-profile"><div class="attendance-report-avatar" data-att-report-avatar></div><div><h2 id="attendanceReportTitle" data-att-report-name></h2><p><span data-att-report-id></span><span data-att-report-type></span></p></div></div><label class="attendance-report-year-label">Calendar year<select data-att-report-year aria-label="Attendance report calendar year"></select></label><button class="attendance-report-close" type="button" data-att-report-close aria-label="Close attendance report"><i class="fas fa-xmark" aria-hidden="true"></i></button></header><div class="attendance-report-summary" data-att-report-summary></div><div class="attendance-report-legend"><span><i class="present"></i>Present</span><span><i class="absent"></i>Absent</span><span><i class="sick"></i>Sick</span><span><i class="late"></i>Late coming</span><span><i class="early-leaving"></i>Early leaving</span><span><i class="excused"></i>Excused</span><span><i class="unmarked"></i>Not marked</span></div><div class="attendance-report-month-nav"><button type="button" data-att-report-prev aria-label="Previous month"><i class="fas fa-chevron-left" aria-hidden="true"></i><span>Previous</span></button><strong data-att-report-month-label></strong><button type="button" data-att-report-next aria-label="Next month"><span>Next</span><i class="fas fa-chevron-right" aria-hidden="true"></i></button></div><div class="attendance-report-calendar-grid" data-att-report-calendar></div><section class="attendance-report-day-detail" data-att-report-day-detail hidden aria-live="polite"></section><p class="attendance-report-note">Days without a saved attendance record are marked Not marked.</p><footer class="attendance-report-actions"><button type="button" class="attendance-action attendance-edit" data-att-report-edit>Edit opened record</button><button type="button" class="attendance-action attendance-delete" data-att-report-delete>Delete opened record</button></footer></section>`;
+    reportOverlay.innerHTML=`<section class="attendance-report-dialog" role="dialog" aria-modal="true" aria-labelledby="attendanceReportTitle"><header class="attendance-report-header"><div class="attendance-report-profile"><div class="attendance-report-avatar" data-att-report-avatar></div><div><h2 id="attendanceReportTitle" data-att-report-name></h2><p><span data-att-report-id></span><span data-att-report-type></span></p></div></div><label class="attendance-report-year-label">Calendar year<select data-att-report-year aria-label="Attendance report calendar year"></select></label><label class="attendance-report-month-filter-label">Month<select data-att-report-month-filter aria-label="Filter attendance report by month"><option value="">All months</option></select></label><button class="attendance-report-close" type="button" data-att-report-close aria-label="Close attendance report"><i class="fas fa-xmark" aria-hidden="true"></i></button></header><div class="attendance-report-summary" data-att-report-summary></div><div class="attendance-report-legend"><span><i class="present"></i>Present</span><span><i class="absent"></i>Absent</span><span><i class="sick"></i>Sick</span><span><i class="late"></i>Late coming</span><span><i class="early-leaving"></i>Early leaving</span><span><i class="excused"></i>Excused</span><span><i class="unmarked"></i>Not marked</span></div><div class="attendance-report-month-nav"><button type="button" data-att-report-prev aria-label="Previous month"><i class="fas fa-chevron-left" aria-hidden="true"></i><span>Previous</span></button><strong data-att-report-month-label></strong><button type="button" data-att-report-next aria-label="Next month"><span>Next</span><i class="fas fa-chevron-right" aria-hidden="true"></i></button></div><div class="attendance-report-calendar-grid" data-att-report-calendar></div><section class="attendance-report-day-detail" data-att-report-day-detail hidden aria-live="polite"></section><p class="attendance-report-note">Days without a saved attendance record are marked Not marked.</p><footer class="attendance-report-actions"><button type="button" class="attendance-action attendance-view" data-att-report-download title="Download the selected month or year as a CSV report"><i class="fas fa-download" aria-hidden="true"></i> Download report</button><button type="button" class="attendance-action attendance-edit" data-att-report-edit aria-label="Edit the record used to open this report">Edit</button><button type="button" class="attendance-action attendance-delete" data-att-report-delete aria-label="Delete the record used to open this report">Delete</button></footer></section>`;
+    const reportViewButton=document.createElement('button');
+    reportViewButton.type='button';
+    reportViewButton.className='attendance-action attendance-view';
+    reportViewButton.dataset.attReportView='';
+    reportViewButton.setAttribute('aria-label','View attendance report');
+    reportViewButton.innerHTML='<i class="fas fa-eye" aria-hidden="true"></i> View report';
+    reportOverlay.querySelector('.attendance-report-actions').prepend(reportViewButton);
     sec.append(reportOverlay);
     const reportYearSelect=reportOverlay.querySelector('[data-att-report-year]');
+    const reportMonthFilter=reportOverlay.querySelector('[data-att-report-month-filter]');
     const reportSummary=reportOverlay.querySelector('[data-att-report-summary]');
     const reportCalendar=reportOverlay.querySelector('[data-att-report-calendar]');
     const reportMonthLabel=reportOverlay.querySelector('[data-att-report-month-label]');
@@ -132,6 +140,8 @@ function createAttendanceModule(category) {
     let reportReturnFocus=null;
     let selectedReportMonth=new Date().getMonth();
     let selectedReportDate='';
+    const reportMonthNames=Array.from({length:12},(_,month)=>new Date(2000,month,1).toLocaleDateString(undefined,{month:'long'}));
+    reportMonthNames.forEach((name,month)=>reportMonthFilter.add(new Option(name,String(month))));
     let registerPage = 0;
     let registerPageSize = 25;
     let allRosterMembers = [];
@@ -475,10 +485,13 @@ function createAttendanceModule(category) {
         if(!reportMember)return;
         const year=Number(reportYearSelect.value);
         const yearRecords=recordsForReportMember(reportMember).filter(record=>String(record.date||'').startsWith(`${year}-`));
+        const monthFilter=reportMonthFilter.value;
+        const summaryRecords=monthFilter?yearRecords.filter(record=>Number(String(record.date).slice(5,7))===Number(monthFilter)+1):yearRecords;
         const byDate=new Map();
         yearRecords.forEach(record=>{if(!byDate.has(record.date))byDate.set(record.date,record)});
+        reportCalendar.classList.toggle('is-month-filtered',monthFilter!=='');
         reportSummary.innerHTML=attendanceStatuses.map(status=>{
-            const count=yearRecords.filter(record=>record.status===status).length;
+            const count=summaryRecords.filter(record=>record.status===status).length;
             return `<div class="attendance-report-total status-${attendanceStatusKey(status)}"><span>${attendanceStatusLabel(status)}</span><strong>${count}</strong></div>`;
         }).join('');
         const weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -500,7 +513,8 @@ function createAttendanceModule(category) {
                 const selected=selectedReportDate===date;
                 return `<button type="button" class="attendance-report-day status-${statusKey}${weekend?' is-weekend':''}${selected?' is-selected':''}" data-att-report-date="${date}" aria-label="${escape(`${date}: ${label}`)}" aria-pressed="${selected}" title="${escape(`${date} · ${label}`)}"><span class="attendance-report-day-number">${day}</span>${status?`<span class="attendance-report-day-status" aria-hidden="true">${attendanceStatusCalendarLabel(status)}</span>`:''}</button>`;
             }).join('');
-            return `<section class="attendance-report-month${month===selectedReportMonth?' is-selected':''}" data-att-report-month="${month}"><h3>${new Date(year,month,1).toLocaleDateString(undefined,{month:'long'})}</h3><div class="attendance-report-weekdays">${weekdays.map(day=>`<span>${day}</span>`).join('')}</div><div class="attendance-report-days">${leadingDays}${days}</div></section>`;
+            const activeMonth=monthFilter===''?selectedReportMonth:Number(monthFilter);
+            return `<section class="attendance-report-month${month===activeMonth?' is-selected':''}${monthFilter!==''&&month===Number(monthFilter)?' is-filtered':''}" data-att-report-month="${month}"><h3>${new Date(year,month,1).toLocaleDateString(undefined,{month:'long'})}</h3><div class="attendance-report-weekdays">${weekdays.map(day=>`<span>${day}</span>`).join('')}</div><div class="attendance-report-days">${leadingDays}${days}</div></section>`;
         }).join('');
         const selectedDateRecord=byDate.get(selectedReportDate);
         reportDayDetail.hidden=!selectedReportDate;
@@ -555,19 +569,28 @@ function createAttendanceModule(category) {
         const recordDate=new Date(`${record.date}T00:00:00`);
         selectedReportMonth=Number.isNaN(recordDate.getTime())?new Date().getMonth():recordDate.getMonth();
         selectedReportDate=String(record.date||'').startsWith(`${reportYearSelect.value}-`)?record.date:'';
+        reportMonthFilter.value=window.matchMedia('(max-width:700px)').matches?String(selectedReportMonth):'';
         renderAttendanceReport();
         reportOverlay.hidden=false;
         document.body.classList.add('attendance-report-open');
         reportOverlay.querySelector('[data-att-report-close]').focus();
     };
     reportOverlay.querySelector('[data-att-report-close]').addEventListener('click',closeAttendanceReport);
+    reportViewButton.addEventListener('click',()=>{
+        reportCalendar.scrollIntoView({
+            behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',
+            block:'start'
+        });
+    });
     reportOverlay.querySelector('[data-att-report-prev]').addEventListener('click',()=>{
         selectedReportMonth=Math.max(0,selectedReportMonth-1);
+        reportMonthFilter.value=String(selectedReportMonth);
         selectedReportDate='';
         renderAttendanceReport();
     });
     reportOverlay.querySelector('[data-att-report-next]').addEventListener('click',()=>{
         selectedReportMonth=Math.min(11,selectedReportMonth+1);
+        reportMonthFilter.value=String(selectedReportMonth);
         selectedReportDate='';
         renderAttendanceReport();
     });
@@ -575,6 +598,7 @@ function createAttendanceModule(category) {
         const day=event.target.closest('[data-att-report-date]');
         if(!day)return;
         selectedReportDate=day.dataset.attReportDate;
+        selectedReportMonth=Number(selectedReportDate.slice(5,7))-1;
         renderAttendanceReport();
         reportCalendar.querySelector(`[data-att-report-date="${selectedReportDate}"]`)?.focus();
     });
@@ -591,6 +615,45 @@ function createAttendanceModule(category) {
     reportYearSelect.addEventListener('change',()=>{
         if(!selectedReportDate.startsWith(`${reportYearSelect.value}-`))selectedReportDate='';
         renderAttendanceReport();
+    });
+    reportMonthFilter.addEventListener('change',()=>{
+        if(reportMonthFilter.value!=='')selectedReportMonth=Number(reportMonthFilter.value);
+        selectedReportDate='';
+        renderAttendanceReport();
+    });
+    reportOverlay.querySelector('[data-att-report-download]').addEventListener('click',()=>{
+        if(!reportMember)return;
+        const year=Number(reportYearSelect.value);
+        const month=reportMonthFilter.value;
+        const memberRecords=recordsForReportMember(reportMember).filter(record=>
+            String(record.date||'').startsWith(`${year}-`)
+            &&(month===''||Number(String(record.date).slice(5,7))===Number(month)+1)
+        );
+        const recordsByDate=new Map();
+        memberRecords.forEach(record=>{if(!recordsByDate.has(record.date))recordsByDate.set(record.date,record)});
+        const months=month===''?Array.from({length:12},(_,index)=>index):[Number(month)];
+        const rows=[['Date','Member ID','Member Name','Member Type','Academic Year','Status','Class / Department','Section','Period','Subject','Officer','Check In','Check Out','Remarks']];
+        months.forEach(monthIndex=>{
+            const dayCount=new Date(year,monthIndex+1,0).getDate();
+            for(let day=1;day<=dayCount;day++){
+                const date=`${year}-${String(monthIndex+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+                const record=recordsByDate.get(date);
+                rows.push([date,reportMember.displayId,reportMember.name,reportMember.type,record?.academicYear||'',record?.status||'Not marked',record?.classDepartment||reportMember.class||'',record?.section||reportMember.section||'',record?.period||'',record?.subject||'',record?.teacher||'',formatAttendanceTime(record?.checkInAt),formatAttendanceTime(record?.checkOutAt),record?.remarks||'']);
+            }
+        });
+        const csv=rows.map(row=>row.map(value=>{
+            const text=String(value??'');
+            const safeText=/^[\t\r=+\-@]/.test(text)?`'${text}`:text;
+            return `"${safeText.replace(/"/g,'""')}"`;
+        }).join(',')).join('\n');
+        const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+        const link=document.createElement('a');
+        const memberFileName=String(reportMember.displayId||reportMember.name).replace(/[^\w-]+/g,'-');
+        link.href=url;
+        link.download=`attendance-report-${memberFileName}-${year}${month===''?'':`-${String(Number(month)+1).padStart(2,'0')}`}.csv`;
+        link.click();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+        toast(`Attendance report downloaded for ${month===''?year:reportMonthNames[Number(month)]}.`);
     });
     reportOverlay.addEventListener('click',event=>{if(event.target===reportOverlay)closeAttendanceReport()});
     reportOverlay.addEventListener('keydown',event=>{
@@ -637,6 +700,7 @@ function createAttendanceModule(category) {
                 :`<span class="attendance-person-avatar">${escape(initials)}</span>`;
             return `<tr class="attendance-history-row"><td data-label="#">${historyPage * historyPageSize + row + 1}</td><td data-label="Member"><button type="button" class="attendance-person attendance-history-toggle" data-attendance-report="${index}" aria-label="Open attendance report for ${escape(record.memberName)}">${photo}<span class="attendance-history-identity"><strong>${escape(record.memberName)}</strong><small class="attendance-history-mobile-id">ID ${escape(displayId)}</small></span></button></td><td class="attendance-record-detail attendance-record-id" data-label="Member ID">${escape(displayId)}</td><td class="attendance-record-detail" data-label="Type">${escape(record.memberType)}</td><td class="attendance-record-detail" data-label="Date">${formatDate(record.date)}</td><td class="attendance-record-detail" data-label="Time in">${escape(formatAttendanceTime(record.checkInAt) || '—')}</td><td class="attendance-record-detail" data-label="Time out">${escape(formatAttendanceTime(record.checkOutAt) || '—')}</td><td class="attendance-record-detail" data-label="Class / Department">${escape(record.classDepartment)}</td><td class="attendance-record-detail" data-label="Section">${escape(record.section)}</td><td class="attendance-record-detail" data-label="Subject">${escape(record.subject)}</td><td class="attendance-record-detail" data-label="Officer">${escape(record.teacher)}</td><td class="attendance-record-detail" data-label="Status"><span class="attendance-badge ${statusClass(record.status)}">${escape(attendanceStatusLabel(record.status))}</span></td><td class="attendance-record-detail" data-label="Remarks">${escape(record.remarks || '—')}</td><td class="attendance-record-detail" data-label="Actions"><div class="attendance-row-actions"><button class="attendance-action attendance-view" data-action="view" data-index="${index}">View</button><button class="attendance-action attendance-edit" data-action="edit" data-index="${index}">Edit</button><button class="attendance-action attendance-delete" data-action="delete" data-index="${index}">Delete</button></div></td></tr>`;
         }).join('');
+        sec.querySelectorAll('[data-action="view"]').forEach(button=>{button.textContent='View report'});
         sec.querySelector('[data-att-empty]').style.display = filtered.length ? 'none' : 'block';
         historyPagination.querySelector('[data-att-history-count]').textContent = `${filtered.length} records`;
         historyPagination.querySelector('[data-att-history-page]').textContent = `Page ${historyPage + 1} of ${pageCount}`;

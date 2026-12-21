@@ -218,6 +218,8 @@
 #attendanceModule .attendance-report-header p{display:flex;gap:9px;margin-top:4px;color:#64748b;font-size:11px}
 #attendanceModule .attendance-report-year-label{display:grid;gap:5px;color:#64748b;font-size:10px;font-weight:800}
 #attendanceModule .attendance-report-year-label select{min-width:100px;height:40px;padding:0 10px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#172033;font:700 12px Poppins,"Segoe UI",sans-serif}
+#attendanceModule .attendance-report-month-filter-label{display:grid;gap:5px;color:#64748b;font-size:10px;font-weight:800}
+#attendanceModule .attendance-report-month-filter-label select{min-width:130px;height:40px;padding:0 10px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#172033;font:700 12px Poppins,"Segoe UI",sans-serif}
 #attendanceModule .attendance-report-close{display:grid;width:40px;height:40px;flex:0 0 40px;place-items:center;border:0;border-radius:12px;background:#e2e8f0;color:#334155;font-size:16px;cursor:pointer}
 #attendanceModule .attendance-report-summary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;padding:14px 0}
 #attendanceModule .attendance-report-total{display:flex;min-height:56px;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;color:#334155}
@@ -240,6 +242,8 @@
 #attendanceModule .attendance-report-legend i.excused{border-color:#c4b5fd;background:#ddd6fe}
 #attendanceModule .attendance-report-month-nav{display:none}
 #attendanceModule .attendance-report-calendar-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#attendanceModule .attendance-report-calendar-grid.is-month-filtered{grid-template-columns:minmax(0,1fr)}
+#attendanceModule .attendance-report-calendar-grid.is-month-filtered .attendance-report-month:not(.is-filtered){display:none}
 #attendanceModule .attendance-report-month{min-width:0;padding:12px;border:1px solid #e2e8f0;border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(15,23,42,.04)}
 #attendanceModule .attendance-report-month h3{margin:0 0 9px;color:#172033;font-size:12px;font-weight:850}
 #attendanceModule .attendance-report-weekdays,#attendanceModule .attendance-report-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -268,6 +272,7 @@
 #attendanceModule .attendance-empty-status{background:#e2e8f0;color:#475569}
 #attendanceModule .attendance-report-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid #e2e8f0}
 .attendance-report-open{overflow:hidden}
+body.attendance-report-open #attendanceModule .attendance-toast{z-index:10001}
 @media(max-width:1100px){#attendanceModule .attendance-report-calendar-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:768px){
     #attendanceModule .attendance-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -298,8 +303,27 @@
     #attendanceModule .attendance-report-day{font-size:11px}
     #attendanceModule .attendance-report-day-number{font-size:10px}
     #attendanceModule .attendance-report-day-status{font-size:6px}
+    #attendanceModule .attendance-report-month-filter-label{flex:1}
+    #attendanceModule .attendance-report-month-filter-label select{min-width:0;width:100%}
+    #attendanceModule .attendance-report-actions{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) repeat(2,minmax(0,.6fr));gap:6px}
+    #attendanceModule .attendance-report-actions .attendance-action{min-width:0;padding:7px 4px;font-size:9px;text-align:center;white-space:nowrap}
 }
 @media(max-width:430px){
-    #attendanceModule .attendance-report-actions{flex-direction:column}
     #attendanceModule .attendance-report-actions .attendance-action{min-height:42px}
+}
+@media(prefers-reduced-motion:no-preference){
+    #attendanceModule .attendance-report-dialog{position:relative;transform-style:preserve-3d;animation:attendance-report-enter .36s cubic-bezier(.2,.8,.2,1) both}
+    #attendanceModule .attendance-report-dialog:before{position:absolute;inset:0 0 auto;height:4px;border-radius:20px 20px 0 0;background:linear-gradient(90deg,#4f46e5,#06b6d4,#34d399);content:""}
+    #attendanceModule .attendance-report-total,
+    #attendanceModule .attendance-report-month,
+    #attendanceModule .attendance-report-close,
+    #attendanceModule .attendance-report-actions .attendance-action{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease,background-color .2s ease}
+    #attendanceModule .attendance-report-total:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(15,23,42,.08)}
+    #attendanceModule .attendance-report-month:hover{transform:perspective(900px) translateY(-2px) rotateX(.6deg);box-shadow:0 12px 24px rgba(15,23,42,.09)}
+    #attendanceModule .attendance-report-day:hover{transform:translateY(-1px) scale(1.04);box-shadow:0 4px 10px rgba(15,23,42,.12)}
+    #attendanceModule .attendance-report-day:active{transform:scale(.94)}
+    #attendanceModule .attendance-report-close:hover,
+    #attendanceModule .attendance-report-actions .attendance-action:hover{transform:translateY(-2px);box-shadow:0 7px 16px rgba(15,23,42,.15)}
+    #attendanceModule .attendance-report-month.is-selected{border-color:#a5b4fc;box-shadow:0 0 0 2px rgba(99,102,241,.12),0 8px 20px rgba(79,70,229,.08)}
+    @keyframes attendance-report-enter{from{opacity:0;transform:translateY(12px) perspective(1000px) rotateX(1deg) scale(.985)}to{opacity:1;transform:translateY(0) perspective(1000px) rotateX(0) scale(1)}}
 }
