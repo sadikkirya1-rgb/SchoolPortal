@@ -3142,11 +3142,12 @@ document.addEventListener('DOMContentLoaded', () => {
         student: [
             ['Dashboard', 'Home', 'fa-house'],
             ['Timetables', 'Timetable', 'fa-calendar-days'],
-            ['Assignments', 'Assignments', 'fa-book-open']
+            ['Assignments', 'Assignments', 'fa-book-open'],
+            ['Report Cards', 'Reports', 'fa-chart-column']
         ],
         teacher: [
             ['Dashboard', 'Home', 'fa-house'],
-            ['Students', 'Students', 'fa-user-graduate'],
+            ['Classes', 'Classes', 'fa-chalkboard'],
             ['Attendance', 'Attendance', 'fa-calendar-check'],
             ['Assignments', 'Assignments', 'fa-book-open']
         ],
@@ -3407,6 +3408,21 @@ document.addEventListener('DOMContentLoaded', () => {
             nav.append(button);
         });
 
+        const menuButton = document.createElement('button');
+        menuButton.type = 'button';
+        menuButton.className = 'mobile-role-nav-item mobile-role-nav-menu';
+        menuButton.dataset.mobileOpenMenu = '';
+        menuButton.setAttribute('aria-label', 'More sections');
+        menuButton.setAttribute('aria-controls', 'appSidebar');
+        menuButton.setAttribute('aria-expanded', 'false');
+        menuButton.innerHTML = '<i class="fas fa-ellipsis" aria-hidden="true"></i><span>More</span>';
+        menuButton.addEventListener('click', () => {
+            document.getElementById('sidebarToggle')?.click();
+            const expanded = document.body.classList.contains('sidebar-open');
+            menuButton.classList.toggle('active', expanded);
+            menuButton.setAttribute('aria-expanded', String(expanded));
+        });
+        nav.append(menuButton);
         nav.hidden = false;
         updateMobileRoleNavActive(sidebarLinks.find(link => link.classList.contains('active')));
     }
@@ -11004,6 +11020,9 @@ Total Amount: ${po.currency} ${po.total.toFixed(2)}
         sidebar.classList.toggle('mobile-open', open);
         sidebarOverlay?.classList.toggle('is-visible', open);
         document.body.classList.toggle('sidebar-open', open);
+        const mobileMenuButton = document.querySelector('#mobileRoleNav [data-mobile-open-menu]');
+        mobileMenuButton?.classList.toggle('active', isMobile && open);
+        mobileMenuButton?.setAttribute('aria-expanded', String(isMobile && open));
         sidebar.setAttribute('aria-hidden', String(isMobile && !open));
         sidebar.inert = isMobile && !open;
         sidebarToggle.setAttribute('aria-expanded', String(isMobile ? open : !sidebar.classList.contains('collapsed')));
@@ -11024,6 +11043,9 @@ Total Amount: ${po.currency} ${po.total.toFixed(2)}
             sidebar.classList.remove('mobile-open');
             sidebarOverlay?.classList.remove('is-visible');
             document.body.classList.remove('sidebar-open');
+            const mobileMenuButton = document.querySelector('#mobileRoleNav [data-mobile-open-menu]');
+            mobileMenuButton?.classList.remove('active');
+            mobileMenuButton?.setAttribute('aria-expanded', 'false');
             if (mobileSidebarMedia.matches) {
                 sidebar.classList.remove('collapsed');
                 main.classList.remove('expanded');

@@ -6135,6 +6135,7 @@ input:checked + .slider:before {
 }
 
 .dashboard-action-buttons button[hidden]{display:none!important}
+.dashboard-action-buttons .dashboard-mobile-only-action{display:none!important}
 .dashboard-action-buttons button i{color:#6575a4}
 .dashboard-finance-kpis{
     display:grid;
@@ -6504,6 +6505,7 @@ input:checked + .slider:before {
         background:rgba(255,255,255,.97);
         box-shadow:0 -8px 28px rgba(15,23,42,.12);
         backdrop-filter:blur(16px);
+        transition:transform .2s ease,box-shadow .2s ease;
     }
 
     .mobile-role-nav-item{
@@ -6538,7 +6540,10 @@ input:checked + .slider:before {
     .mobile-role-nav-item.active{
         background:#eff6ff;
         color:#1d4ed8;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 3px 8px rgba(37,99,235,.1);
     }
+
+    .mobile-role-nav-item:active{transform:translateY(1px) scale(.97)}
 
     .mobile-role-nav-item:disabled{
         color:#94a3b8;
@@ -6586,11 +6591,38 @@ input:checked + .slider:before {
     .dashboard-date-range{width:100%}
     .dashboard-date-range label{flex:1;min-width:0}
     .dashboard-date-range input{width:100%;min-width:0}
-    .dashboard-quick-actions{align-items:center;flex-direction:row;overflow-x:auto}
-    .dashboard-action-buttons{justify-content:flex-start;flex:1 1 auto;width:auto;overflow-x:auto;flex-wrap:nowrap}
+    .dashboard-quick-actions{align-items:stretch;flex-direction:column;overflow:visible}
+    .dashboard-action-buttons{
+        display:grid!important;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        justify-content:stretch;
+        flex:none;
+        width:100%;
+        overflow:visible;
+        gap:9px;
+    }
+    .dashboard-action-buttons button{
+        min-width:0;
+        min-height:48px;
+        justify-content:flex-start;
+        padding:10px 12px;
+        border-radius:12px;
+        background:linear-gradient(160deg,#fff,#f8fafc);
+        box-shadow:0 3px 0 #e2e8f0,0 6px 12px rgba(15,23,42,.06);
+        white-space:normal;
+        text-align:left;
+        transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;
+    }
+    .dashboard-action-buttons .dashboard-mobile-only-action:not([hidden]){display:inline-flex!important}
+    .dashboard-action-buttons button:active{transform:translateY(2px);box-shadow:0 1px 0 #e2e8f0,0 3px 7px rgba(15,23,42,.06)}
     .dashboard-finance-kpis,
     .dashboard-data-kpis{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
     .dashboard-kpi .stat-icon{width:36px;height:36px;font-size:.8rem}
+}
+
+@media(prefers-reduced-motion:reduce){
+    .mobile-role-nav,.mobile-role-nav-item,.dashboard-action-buttons button{transition:none!important}
+    .mobile-role-nav-item:active,.dashboard-action-buttons button:active{transform:none}
 }
 
 @media(max-width:480px){

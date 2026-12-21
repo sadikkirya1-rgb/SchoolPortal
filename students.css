@@ -69,3 +69,59 @@
  #studentsModule .students-action{width:32px;height:32px;flex:0 0 32px;padding:0;font-size:13px}
  #studentsModule .students-action:disabled{cursor:not-allowed;opacity:.45}
  #studentsModule .students-action:focus-visible{outline:3px solid #a5b4fc;outline-offset:2px}
+
+@media(max-width:768px){
+    body #studentsModule{min-height:0;padding:14px 12px 20px}
+    body #studentsModule .students-cards{gap:9px;margin-bottom:16px}
+    body #studentsModule .students-card{padding:12px;border-radius:13px;box-shadow:0 5px 16px rgba(15,23,42,.06)}
+    body #studentsModule .students-section-head{gap:10px}
+    body #studentsModule .students-toolbar{gap:8px;padding:9px}
+    body #studentsModule .students-search input{min-height:44px}
+    body #studentsModule .students-filter-actions{gap:6px}
+    body #studentsModule .students-filter-actions button,
+    body #studentsModule .students-toolbar>[data-student-add]{min-height:44px}
+    body #studentsModule .students-table-card{overflow:visible;border:0;background:transparent;box-shadow:none}
+    body #studentsModule .students-table-wrap{overflow:visible}
+    body #studentsModule .students-table-wrap table{display:block;width:100%;min-width:0}
+    body #studentsModule .students-table-wrap thead{display:none}
+    body #studentsModule .students-table-wrap tbody{display:grid;gap:10px}
+    body #studentsModule .students-table-wrap tbody tr{
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:0 10px;
+        padding:8px 10px;
+        border:1px solid #e5e7eb;
+        border-radius:14px;
+        background:#fff;
+        box-shadow:0 5px 16px rgba(15,23,42,.06);
+    }
+    body #studentsModule .students-table-wrap td{
+        display:flex;
+        min-width:0;
+        flex-direction:column;
+        justify-content:center;
+        gap:4px;
+        padding:8px 4px;
+        border:0;
+        overflow-wrap:anywhere;
+        font-size:12px;
+        line-height:1.35;
+    }
+    body #studentsModule .students-table-wrap td::before{
+        content:attr(data-label);
+        color:#64748b;
+        font-size:9px;
+        font-weight:750;
+        letter-spacing:.04em;
+        text-transform:uppercase;
+    }
+    body #studentsModule .students-table-wrap td:first-child,
+    body #studentsModule .students-table-wrap td:last-child{grid-column:1/-1}
+    body #studentsModule .students-table-wrap td:first-child{padding-bottom:10px;border-bottom:1px solid #eef2f7}
+    body #studentsModule .students-table-wrap td:last-child{padding-top:10px;border-top:1px solid #eef2f7}
+    body #studentsModule .students-table-wrap td[colspan]::before{display:none}
+    body #studentsModule .students-student{gap:9px}
+    body #studentsModule .students-img{width:40px;height:40px;flex:0 0 40px}
+    body #studentsModule .students-actions{width:100%;justify-content:flex-start;gap:8px}
+    body #studentsModule .students-action{width:44px;height:44px;flex:0 0 44px;border-radius:11px}
+}
