@@ -9700,7 +9700,7 @@ Total Amount: ${po.currency} ${po.total.toFixed(2)}
             if (linkText === 'Fees') {
                 let feesModule = document.getElementById('feesModule');
                 if (!feesModule) {
-                    feesModule = createFeesModule();
+                    feesModule = createFeesModule(currentSchool||{});
                     const dashboardEl = document.querySelector('.main > .dashboard-shell');
                     if (dashboardEl) dashboardEl.parentNode.insertBefore(feesModule, dashboardEl);
                 }

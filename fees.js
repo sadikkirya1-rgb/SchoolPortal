@@ -1,4 +1,4 @@
-function createFeesModule(){
+function createFeesModule(schoolProfile={}){
     const sec=document.createElement('section');
     sec.className='module fees-module hidden';
     sec.id='feesModule';
@@ -7,6 +7,10 @@ function createFeesModule(){
     const feeStudentIdHeader=document.createElement('th');
     feeStudentIdHeader.textContent='Student ID';
     feeTableHeader.insertBefore(feeStudentIdHeader,feeTableHeader.children[1]);
+    const studentFeeCards=document.createElement('div');
+    studentFeeCards.className='fees-student-cards';
+    studentFeeCards.dataset.feeStudentCards='';
+    sec.querySelector('.fees-table-wrap').insertBefore(studentFeeCards,sec.querySelector('[data-fee-empty]'));
     const feeSyncStatus=sec.querySelector('.fees-toolbar p');
     feeSyncStatus.dataset.feeSyncStatus='';
     feeSyncStatus.setAttribute('role','status');
@@ -43,14 +47,50 @@ function createFeesModule(){
     studentClassInput.placeholder='Select a student to fill this field';
     studentClassField.replaceWith(studentClassInput);
     let fees=[];let selectedId=null;
-    const q=selector=>sec.querySelector(selector),num=value=>Number.parseFloat(value)||0,money=value=>`UGX ${num(value).toLocaleString('en-UG',{minimumFractionDigits:2,maximumFractionDigits:2})}`,esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char])),date=value=>{if(!value)return '—';const parsed=new Date(`${value}T00:00:00`);return Number.isNaN(parsed.getTime())?value:parsed.toLocaleDateString('en-US',{day:'2-digit',month:'short',year:'numeric'})},initials=value=>String(value).split(' ').filter(Boolean).slice(0,2).map(part=>part[0].toUpperCase()).join(''),statusClass=status=>status==='Paid'?'fee-paid':status==='Partial'?'fee-partial':status==='Overdue'?'fee-overdue':'fee-pending';
+    const q=selector=>sec.querySelector(selector),num=value=>Number.parseFloat(value)||0,money=value=>`UGX ${num(value).toLocaleString('en-UG',{minimumFractionDigits:2,maximumFractionDigits:2})}`,compactMoney=value=>money(value).replace(/\.00$/,''),esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char])),date=value=>{if(!value)return '—';const parsed=new Date(`${value}T00:00:00`);return Number.isNaN(parsed.getTime())?value:parsed.toLocaleDateString('en-US',{day:'2-digit',month:'short',year:'numeric'})},initials=value=>String(value).split(' ').filter(Boolean).slice(0,2).map(part=>part[0].toUpperCase()).join(''),statusClass=status=>status==='Paid'?'fee-paid':status==='Partial'?'fee-partial':status==='Overdue'?'fee-overdue':'fee-pending';
+    const studentKey=record=>String(record.studentAdmissionNo||record.studentId||record.studentName||record.id).trim().toLowerCase();
+    const recordTimestamp=record=>{
+        const value=record.updatedAt||record.createdAt||record.paymentDate||record.dueDate;
+        const timestamp=value?Date.parse(value):0;
+        return Number.isFinite(timestamp)?timestamp:0;
+    };
+    const aggregateStatus=records=>{
+        const total=records.reduce((sum,record)=>sum+num(record.totalFee),0);
+        const paid=records.reduce((sum,record)=>sum+num(record.amountPaid),0);
+        const balance=records.reduce((sum,record)=>sum+num(record.balance),0);
+        if(total>0&&balance<=0)return 'Paid';
+        if(records.some(record=>record.status==='Overdue'&&num(record.balance)>0))return 'Overdue';
+        return paid>0?'Partial':'Pending';
+    };
     const updateStats=()=>{const total=fees.reduce((sum,item)=>sum+num(item.totalFee),0),collected=fees.reduce((sum,item)=>sum+num(item.amountPaid),0),pending=fees.reduce((sum,item)=>sum+num(item.balance),0),overdue=fees.filter(item=>item.status==='Overdue').reduce((sum,item)=>sum+num(item.balance),0);[['total',total],['collected',collected],['pending',pending],['overdue',overdue]].forEach(([name,value])=>q(`[data-fee-stat="${name}"]`).textContent=money(value))};
     const render=()=>{
         const query=q('[data-fee-search]').value.toLowerCase();
         const studentClass=q('[data-fee-class]').value;
         const status=q('[data-fee-status-filter]').value;
         const found=fees.filter(item=>[item.studentName,item.studentAdmissionNo,item.studentId,item.feeType,item.receiptNo].join(' ').toLowerCase().includes(query)&&(!studentClass||item.studentClass===studentClass)&&(!status||item.status===status));
-        q('[data-fee-table]').innerHTML=found.map(item=>`<tr><td data-label="Student"><div class="fee-student"><div class="fee-avatar">${initials(item.studentName)}</div><div><strong>${esc(item.studentName)}</strong></div></div></td><td data-label="Admission No.">${esc(item.studentAdmissionNo||item.studentId)}</td><td data-label="Class">${esc(item.studentClass)}</td><td data-label="Fee type">${esc(item.feeType)}</td><td data-label="Academic year">${esc(item.academicYear)}</td><td data-label="Total fee"><strong>${money(item.totalFee)}</strong></td><td data-label="Paid"><strong style="color:#047857">${money(item.amountPaid)}</strong></td><td data-label="Balance"><strong style="color:${item.balance>0?'#b45309':'#047857'}">${money(item.balance)}</strong></td><td data-label="Due date">${date(item.dueDate)}</td><td data-label="Status"><span class="fee-badge ${statusClass(item.status)}">${esc(item.status)}</span></td><td data-label="Actions"><div class="fee-row-actions"><button class="fee-icon-btn" type="button" aria-label="Preview receipt" title="Preview receipt" data-fee-action="preview" data-id="${esc(item.id)}"><i class="fas fa-eye" aria-hidden="true"></i><span>View</span></button><button class="fee-icon-btn" type="button" aria-label="Edit fee" title="Edit fee" data-fee-action="edit" data-id="${esc(item.id)}"><i class="fas fa-pen" aria-hidden="true"></i><span>Edit</span></button><button class="fee-icon-btn delete" type="button" aria-label="Delete fee" title="Delete fee" data-fee-action="delete" data-id="${esc(item.id)}"><i class="fas fa-trash"></i><span>Delete</span></button></div></td></tr>`).join('');
+        const matchingStudents=new Set(found.map(studentKey));
+        const groupedFees=new Map();
+        fees.forEach(item=>{
+            const key=studentKey(item);
+            if(!groupedFees.has(key))groupedFees.set(key,[]);
+            groupedFees.get(key).push(item);
+        });
+        const visibleGroups=[...groupedFees.entries()].filter(([key])=>matchingStudents.has(key));
+        studentFeeCards.innerHTML=visibleGroups.map(([,records])=>{
+            const student=records[0];
+            const status=aggregateStatus(records);
+            const receiptRecord=records.reduce((latest,record)=>recordTimestamp(record)>recordTimestamp(latest)?record:latest,records[0]);
+            const displayName=student.studentName||'Student';
+            const studentId=student.studentAdmissionNo||student.studentId||'—';
+            const studentClass=student.studentClass||student.className||'';
+            const balance=records.reduce((sum,record)=>sum+num(record.balance),0);
+            const profileImage=studentForId(student.studentId)?.photo||student.photo;
+            const profile=profileImage
+                ?`<img class="fee-student-card-photo" src="${esc(profileImage)}" alt="" aria-hidden="true">`
+                :`<span class="fee-avatar" aria-hidden="true">${initials(displayName)}</span>`;
+            return `<button class="fee-student-card" type="button" data-fee-action="preview" data-id="${esc(receiptRecord.id)}" aria-label="Open fee receipt for ${esc(displayName)}, student ID ${esc(studentId)}, ${esc(studentClass||'class unavailable')}, status ${esc(status)}, balance ${money(balance)}"><span class="fee-student-card-profile">${profile}</span><span class="fee-student-card-details"><strong class="fee-student-card-name">${esc(displayName)}</strong><span class="fee-student-card-meta"><span>ID ${esc(studentId)}</span>${studentClass?`<span>${esc(studentClass)}</span>`:''}</span></span><span class="fee-student-card-finance"><span class="fee-badge ${statusClass(status)}">${esc(status)}</span><span class="fee-student-card-balance">${balance>0?`${compactMoney(balance)} due`:'No balance'}</span></span></button>`;
+        }).join('');
+        q('[data-fee-table]').innerHTML=found.map(item=>`<tr><td data-label="Student"><div class="fee-student"><div class="fee-avatar">${initials(item.studentName)}</div><div><strong>${esc(item.studentName)}</strong></div></div></td><td data-label="Admission No.">${esc(item.studentAdmissionNo||item.studentId)}</td><td data-label="Class">${esc(item.studentClass)}</td><td data-label="Fee type">${esc(item.feeType)}</td><td data-label="Academic year">${esc(item.academicYear)}</td><td data-label="Total fee"><strong>${money(item.totalFee)}</strong></td><td data-label="Paid"><strong style="color:#047857">${money(item.amountPaid)}</strong></td><td data-label="Balance"><strong style="color:${item.balance>0?'#b45309':'#047857'}">${money(item.balance)}</strong></td><td data-label="Due date">${date(item.dueDate)}</td><td data-label="Status"><span class="fee-badge ${statusClass(item.status)}">${esc(item.status)}</span></td><td data-label="Actions"><div class="fee-row-actions"><button class="fee-icon-btn" type="button" aria-label="Preview receipt" title="Preview receipt" data-fee-action="preview" data-id="${esc(item.id)}"><i class="fas fa-eye" aria-hidden="true"></i><span>View</span></button><button class="fee-icon-btn" type="button" aria-label="Edit fee" title="Edit fee" data-fee-action="edit" data-id="${esc(item.id)}"><i class="fas fa-pen" aria-hidden="true"></i><span>Edit</span></button><button class="fee-icon-btn delete" type="button" aria-label="Delete fee" title="Delete fee" data-fee-action="delete" data-id="${esc(item.id)}"><i class="fas fa-trash" aria-hidden="true"></i><span>Delete</span></button></div></td></tr>`).join('');
         q('[data-fee-empty]').style.display=found.length?'none':'block';
         updateStats();
     };
@@ -160,7 +200,30 @@ function createFeesModule(){
     const setStatus=()=>{const total=num(form.elements.totalFee.value),paid=Math.min(total,num(form.elements.amountPaid.value)),balance=Math.max(0,total-paid);form.elements.balance.value=balance;form.elements.status.value=paid>=total&&total>0?'Paid':paid>0?'Partial':form.elements.dueDate.value&&new Date(`${form.elements.dueDate.value}T00:00:00`)<new Date()?'Overdue':'Pending';updateFeeSummary()};
     const reset=()=>{form.reset();refreshStudentOptions();form.elements.id.value='';form.elements.totalFee.value=0;form.elements.amountPaid.value=0;form.elements.balance.value=0;form.elements.dueDate.value=new Date().toISOString().slice(0,10);q('[data-fee-form-title]').textContent='Add Fee Record';setStatus()};
     const openForm=item=>{if(!item)reset();else{refreshStudentOptions();Object.keys(item).forEach(name=>{if(form.elements[name])form.elements[name].value=item[name]});const savedStudentId=String(item.studentId||'');if(savedStudentId&&!Array.from(studentSelect.options).some(option=>option.value===savedStudentId)){const student=studentForId(savedStudentId);studentSelect.add(new Option(`${student?studentDisplayId(student):savedStudentId} — ${student?studentName(student):item.studentName||'Student record unavailable'}`,savedStudentId))}studentSelect.value=savedStudentId;studentSelect.disabled=!studentRecords.length&&!savedStudentId;q('[data-fee-form-title]').textContent='Edit Fee Record';setStatus()}formOverlay.classList.add('is-open');studentSelect.focus()};
-    const receipt=item=>`<article class="fee-document fee-document-receipt"><header class="fee-document-header"><div class="fee-document-brand"><span class="fee-document-brand-mark"><i class="fas fa-graduation-cap" aria-hidden="true"></i></span><div><strong>${esc(item.schoolName||'School')}</strong><span>Finance Department · Student Accounts</span></div></div><div class="fee-document-title"><span>Official payment record</span><h2>Fee Payment Receipt</h2><p>Receipt No. <strong>${esc(item.receiptNo||'—')}</strong></p></div></header><section class="fee-document-section"><h3>Student information</h3><dl class="fee-document-grid">${[['Student name',item.studentName],['Student ID',item.studentAdmissionNo||item.studentId],['Class',item.studentClass],['Academic year',item.academicYear]].map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value||'—')}</dd></div>`).join('')}</dl></section><section class="fee-document-section"><h3>Fee details</h3><table class="fee-document-table"><thead><tr><th>Description</th><th>Due date</th><th>Amount billed</th></tr></thead><tbody><tr><td>${esc(item.feeType||'Fee')}</td><td>${date(item.dueDate)}</td><td>${money(item.totalFee)}</td></tr></tbody></table><div class="fee-document-totals"><div><span>Amount paid</span><strong>${money(item.amountPaid)}</strong></div><div><span>Outstanding balance</span><strong>${money(item.balance)}</strong></div></div></section><section class="fee-document-section"><h3>Payment information</h3><dl class="fee-document-grid">${[['Payment date',item.paymentDate?date(item.paymentDate):'—'],['Payment method',item.paymentMethod||'—'],['Payment status',item.status||'Pending']].map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></section>${item.notes?`<section class="fee-document-section"><h3>Notes</h3><p class="fee-document-notes">${esc(item.notes)}</p></section>`:''}<footer class="fee-document-footer"><span>This receipt was generated from the school fee record.</span><div><span>Accounts officer</span><span>Authorized signature</span></div></footer></article>`;
+    const receipt=item=>{
+        const linkedStudent=studentForId(item.studentId);
+        const schoolName=schoolProfile.schoolName||schoolProfile.name||item.schoolName||'School';
+        const schoolLogo=schoolProfile.logoURL||schoolProfile.logoUrl||schoolProfile.logo||'';
+        const schoolContact=[schoolProfile.address||schoolProfile.schoolAddress||item.schoolAddress,schoolProfile.phone||schoolProfile.phoneNumber||item.schoolPhone,schoolProfile.email||schoolProfile.contactEmail||item.schoolEmail].filter(Boolean).join(' · ');
+        const studentId=item.studentAdmissionNo||studentDisplayId(linkedStudent)||item.studentId||'—';
+        const studentClass=item.studentClass||linkedStudent?.className||linkedStudent?.class||linkedStudent?.grade||'—';
+        const section=item.studentSection||linkedStudent?.section||'';
+        const academicYear=item.academicYear||linkedStudent?.academicYear||'—';
+        const feeName=item.feeType||'School fee';
+        const total=num(item.totalFee);
+        const paid=num(item.amountPaid);
+        const balance=item.balance===undefined||item.balance===null||item.balance===''?Math.max(0,total-paid):num(item.balance);
+        const status=String(item.status|| (balance<=0?'Paid':paid>0?'Partial':'Pending'));
+        const statusKey=status.toLowerCase();
+        const statusTone=statusKey==='paid'?'is-paid':statusKey==='partial'?'is-partial':statusKey==='overdue'?'is-overdue':'is-pending';
+        const receiptNumber=item.receiptNo||item.receiptNumber||item.receiptId||item.id||'—';
+        const paymentReference=item.paymentReference||item.transactionReference||item.transactionId||'—';
+        const paymentDate=item.paymentDate||item.paidDate;
+        const brand=schoolLogo?`<img src="${esc(schoolLogo)}" alt="" aria-hidden="true">`:'<i class="fas fa-graduation-cap" aria-hidden="true"></i>';
+        const studentDetails=[['Student name',item.studentName||(linkedStudent?studentName(linkedStudent):'')||'—'],['Student ID',studentId],['Class / section',[studentClass,section].filter(Boolean).join(' / ')],['Academic year',academicYear],...(item.term||item.period?[['Term / period',item.term||item.period]]:[])];
+        const paymentDetails=[['Payment date',paymentDate?date(paymentDate):'—'],['Payment method',item.paymentMethod||'—'],['Payment reference',paymentReference],['Recorded status',status]];
+        return `<article class="fee-document fee-document-receipt"><header class="fee-document-header"><div class="fee-document-brand"><span class="fee-document-brand-mark">${brand}</span><div><strong>${esc(schoolName)}</strong><span>Finance Department · Student Accounts</span>${schoolContact?`<small>${esc(schoolContact)}</small>`:''}</div></div><div class="fee-document-title"><span>Official payment record</span><h2>Fee payment receipt</h2><p>Receipt No. <strong>${esc(receiptNumber)}</strong></p></div></header><div class="fee-receipt-banner"><div><span>Payment status</span><strong class="fee-document-receipt-status ${statusTone}">${esc(status)}</strong></div><div><span>Payment date</span><strong>${paymentDate?esc(date(paymentDate)):'—'}</strong></div></div><section class="fee-document-section"><h3>Student &amp; account</h3><dl class="fee-document-grid">${studentDetails.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value||'—')}</dd></div>`).join('')}</dl></section><section class="fee-document-section"><h3>Invoice details</h3><div class="fee-document-table-wrap"><table class="fee-document-table"><thead><tr><th>Description</th><th>Amount billed</th></tr></thead><tbody><tr><td data-label="Description"><strong>${esc(feeName)}</strong><small>Due ${esc(date(item.dueDate))} · ${esc(academicYear)}</small></td><td data-label="Amount billed">${money(total)}</td></tr></tbody></table></div><dl class="fee-document-summary"><div><dt>Total billed</dt><dd>${money(total)}</dd></div><div><dt>Amount received</dt><dd>${money(paid)}</dd></div><div class="fee-document-balance ${balance>0?'is-due':'is-clear'}"><dt>Balance due</dt><dd>${money(balance)}</dd></div></dl></section><section class="fee-document-section"><h3>Payment details</h3><dl class="fee-document-grid">${paymentDetails.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></section>${item.notes?`<section class="fee-document-section"><h3>Notes</h3><p class="fee-document-notes">${esc(item.notes)}</p></section>`:''}<footer class="fee-document-footer"><span>Thank you. Keep this receipt for your records.</span><div><span>Accounts officer</span><span>Authorized signature</span></div></footer></article>`;
+    };
     const openPreview=item=>{selectedId=item.id;q('[data-fee-preview-content]').innerHTML=receipt(item);previewOverlay.classList.add('is-open')};
     const closeOverlays=()=>{formOverlay.classList.remove('is-open');previewOverlay.classList.remove('is-open')};
     const toast=message=>{const target=q('[data-fee-toast]');target.textContent=message;target.classList.add('show');clearTimeout(sec.feeToast);sec.feeToast=setTimeout(()=>target.classList.remove('show'),2600)};
@@ -207,7 +270,7 @@ function createFeesModule(){
     q('[data-fee-search]').oninput=render;
     q('[data-fee-class]').onchange=render;
     q('[data-fee-status-filter]').onchange=render;
-    q('[data-fee-table]').onclick=async event=>{
+    q('.fees-table-wrap').onclick=async event=>{
         const button=event.target.closest('[data-fee-action]');
         if(!button)return;
         const item=fees.find(record=>String(record.id)===button.dataset.id);
