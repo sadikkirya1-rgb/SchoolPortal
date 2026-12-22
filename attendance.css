@@ -597,6 +597,29 @@ body.attendance-report-open #attendanceModule .attendance-toast{z-index:10001}
 #attendanceModule .attendance-history-member-content{display:flex;width:100%;min-width:0;align-items:center;gap:8px}
 #attendanceModule .attendance-history-row-select{width:16px;height:16px;flex:0 0 16px;margin:0;accent-color:#1d4ed8;cursor:pointer}
 #attendanceModule .attendance-history-row-select:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+#attendanceModule .attendance-mobile-calendar-overlay[hidden]{display:none!important}
+#attendanceModule .attendance-mobile-calendar-overlay{position:fixed;inset:0;z-index:11000;display:grid;place-items:center;padding:16px;background:rgba(15,23,42,.62);backdrop-filter:blur(5px)}
+#attendanceModule .attendance-mobile-calendar-dialog{width:min(420px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:20px;border:1px solid #dbe4f0;border-radius:18px;background:#fff;box-shadow:0 24px 70px rgba(15,23,42,.3);overscroll-behavior:contain}
+#attendanceModule .attendance-mobile-calendar-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+#attendanceModule .attendance-mobile-calendar-heading p{margin:0 0 4px;color:#64748b;font-size:10px;font-weight:750}
+#attendanceModule .attendance-mobile-calendar-heading h2{color:#172033;font-size:18px;font-weight:850}
+#attendanceModule .attendance-mobile-calendar-nav{display:flex;gap:7px}
+#attendanceModule .attendance-mobile-calendar-nav button{display:grid;width:40px;height:40px;place-items:center;border:1px solid #dce3ed;border-radius:10px;background:#f8fafc;color:#334155;cursor:pointer}
+#attendanceModule .attendance-mobile-calendar-weekdays,#attendanceModule .attendance-mobile-calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+#attendanceModule .attendance-mobile-calendar-weekdays{margin-bottom:7px;color:#64748b;text-align:center}
+#attendanceModule .attendance-mobile-calendar-weekdays span{font-size:10px;font-weight:800}
+#attendanceModule .attendance-mobile-calendar-day{display:grid;min-width:0;min-height:42px;place-items:center;border:1px solid #e2e8f0;border-radius:10px;background:#fff;color:#334155;font:750 12px Poppins,"Segoe UI",sans-serif;cursor:pointer}
+#attendanceModule .attendance-mobile-calendar-day:hover{border-color:#93c5fd;background:#eff6ff}
+#attendanceModule .attendance-mobile-calendar-day.is-today{border-color:#60a5fa;background:#eff6ff;color:#1d4ed8}
+#attendanceModule .attendance-mobile-calendar-day.is-selected{border-color:#1d4ed8;background:#1d4ed8;color:#fff;box-shadow:0 0 0 2px rgba(29,78,216,.15)}
+#attendanceModule .attendance-mobile-calendar-empty{min-height:42px}
+#attendanceModule .attendance-mobile-calendar-selected{min-height:20px;margin:14px 0;color:#475569;font-size:12px;font-weight:750;text-align:center}
+#attendanceModule .attendance-mobile-calendar-actions{display:flex;justify-content:flex-end;gap:9px;padding-top:12px;border-top:1px solid #e2e8f0}
+#attendanceModule .attendance-mobile-calendar-actions button{min-width:88px;min-height:44px;padding:0 14px;border:1px solid #cbd5e1;border-radius:9px;font:750 12px Poppins,"Segoe UI",sans-serif;cursor:pointer}
+#attendanceModule .attendance-mobile-calendar-cancel{background:#f8fafc;color:#334155}
+#attendanceModule .attendance-mobile-calendar-confirm{border-color:#1d4ed8!important;background:#1d4ed8;color:#fff}
+.attendance-date-picker-open{overflow:hidden}
+#attendanceModule .attendance-mobile-calendar-dialog button:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
 #attendanceModule .attendance-toast.attendance-toast-centered{right:50%;bottom:50%;width:max-content;max-width:calc(100vw - 32px);padding:9px 13px;border:1px solid #334155;border-radius:8px;box-shadow:0 12px 30px rgba(15,23,42,.22);text-align:center;transform:translate(50%,calc(50% + 10px))}
 #attendanceModule .attendance-toast.attendance-toast-centered.show{transform:translate(50%,50%)}
 @media(max-width:700px){

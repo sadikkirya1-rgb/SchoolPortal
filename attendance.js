@@ -20,7 +20,7 @@ function createAttendanceModule(category, schoolProfile = {}) {
     historySearchInput.placeholder='Search name, ID, class or section';
     historySearchInput.setAttribute('aria-label','Search attendance by name, ID, class, or section');
     const members = [];
-    const key='schoolAttendanceRecords';let records=JSON.parse(localStorage.getItem(key)||'[]');let state={};let editingIndex=-1;let hasUnsavedChanges=false;let loadedAttendanceDate='';const fields=()=>Object.fromEntries([...sec.querySelectorAll('[data-att-field]')].map(field=>[field.name,field.value]));const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));const today=()=>new Date().toISOString().slice(0,10);const toast=(message,centered=false)=>{const el=sec.querySelector('[data-att-toast]');el.textContent=message;el.classList.toggle('attendance-toast-centered',centered);el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show','attendance-toast-centered'),2400)};const filteredMembers=()=>{if(editingIndex>=0){const member=rosterMemberForAttendance(records[editingIndex]);return member?[member]:[]}const type=fields().memberType;return type==='All Members'?members:members.filter(member=>member.type===type)};
+    const key='schoolAttendanceRecords';let records=JSON.parse(localStorage.getItem(key)||'[]');let state={};let editingIndex=-1;let hasUnsavedChanges=false;let loadedAttendanceDate='';const fields=()=>Object.fromEntries([...sec.querySelectorAll('[data-att-field]')].map(field=>[field.name,field.value]));const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&gt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));const today=()=>{const date=new Date();return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`};const toast=(message,centered=false)=>{const el=sec.querySelector('[data-att-toast]');el.textContent=message;el.classList.toggle('attendance-toast-centered',centered);el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show','attendance-toast-centered'),2400)};const filteredMembers=()=>{if(editingIndex>=0){const member=rosterMemberForAttendance(records[editingIndex]);return member?[member]:[]}const type=fields().memberType;return type==='All Members'?members:members.filter(member=>member.type===type)};
     const attendanceStatuses=['Present','Absent','Sick','Late','Early Leaving','Excused'];
     const attendanceStatusKey=status=>String(status||'').toLowerCase().replace(/\s+/g,'-');
     const attendanceStatusLabel=status=>status==='Late'?'Late coming':status;
@@ -145,11 +145,120 @@ function createAttendanceModule(category, schoolProfile = {}) {
         historyToolbar.insertBefore(historyQuickFilters, historySearchInput);
         historyToolbar.append(historyControlRow, historyFilters);
     }
+    const mobileQuickStatusCalendar = document.createElement('div');
+    mobileQuickStatusCalendar.className = 'attendance-mobile-calendar-overlay';
+    mobileQuickStatusCalendar.hidden = true;
+    mobileQuickStatusCalendar.innerHTML = `<section class="attendance-mobile-calendar-dialog" role="dialog" aria-modal="true" aria-labelledby="attendanceMobileCalendarTitle"><header class="attendance-mobile-calendar-heading"><div><p>Choose attendance date</p><h2 id="attendanceMobileCalendarTitle" data-mobile-calendar-month></h2></div><div class="attendance-mobile-calendar-nav"><button type="button" data-mobile-calendar-prev aria-label="Previous month"><i class="fas fa-chevron-left" aria-hidden="true"></i></button><button type="button" data-mobile-calendar-next aria-label="Next month"><i class="fas fa-chevron-right" aria-hidden="true"></i></button></div></header><div class="attendance-mobile-calendar-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div><div class="attendance-mobile-calendar-days" data-mobile-calendar-days role="group" aria-label="Choose a day"></div><p class="attendance-mobile-calendar-selected" data-mobile-calendar-selected aria-live="polite"></p><footer class="attendance-mobile-calendar-actions"><button type="button" class="attendance-mobile-calendar-cancel" data-mobile-calendar-cancel>Cancel</button><button type="button" class="attendance-mobile-calendar-confirm" data-mobile-calendar-confirm>OK</button></footer></section>`;
+    sec.append(mobileQuickStatusCalendar);
+    let pendingMobileQuickStatus = null;
+    let mobileCalendarSelectedDate = today();
+    let mobileCalendarMonth = new Date(`${mobileCalendarSelectedDate}T00:00:00`);
+    let mobileCalendarReturnFocus = null;
+    const renderMobileQuickStatusCalendar = () => {
+        const year = mobileCalendarMonth.getFullYear();
+        const month = mobileCalendarMonth.getMonth();
+        const monthStart = new Date(year, month, 1);
+        const firstWeekday = monthStart.getDay();
+        const dayCount = new Date(year, month + 1, 0).getDate();
+        const selectedDateLabel = new Date(`${mobileCalendarSelectedDate}T00:00:00`)
+            .toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        mobileQuickStatusCalendar.querySelector('[data-mobile-calendar-month]').textContent =
+            monthStart.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+        mobileQuickStatusCalendar.querySelector('[data-mobile-calendar-selected]').textContent =
+            `Selected: ${selectedDateLabel}`;
+        mobileQuickStatusCalendar.querySelector('[data-mobile-calendar-days]').innerHTML = [
+            ...Array.from({ length: firstWeekday }, () => '<span class="attendance-mobile-calendar-empty" aria-hidden="true"></span>'),
+            ...Array.from({ length: dayCount }, (_, index) => {
+                const day = index + 1;
+                const date = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const isToday = date === today();
+                const isSelected = date === mobileCalendarSelectedDate;
+                return `<button type="button" class="attendance-mobile-calendar-day${isToday ? ' is-today' : ''}${isSelected ? ' is-selected' : ''}" data-mobile-calendar-date="${date}" aria-label="${new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${isToday ? ', today' : ''}" aria-pressed="${isSelected}"${isToday ? ' aria-current="date"' : ''}>${day}</button>`;
+            })
+        ].join('');
+    };
+    const closeMobileQuickStatusCalendar = cancel => {
+        if (cancel) pendingMobileQuickStatus = null;
+        mobileQuickStatusCalendar.hidden = true;
+        document.body.classList.remove('attendance-date-picker-open');
+        mobileCalendarReturnFocus?.focus();
+        mobileCalendarReturnFocus = null;
+    };
+    const openMobileQuickStatusCalendar = (status, indices, trigger) => {
+        pendingMobileQuickStatus = { status, indices };
+        mobileCalendarSelectedDate = today();
+        mobileCalendarMonth = new Date(`${mobileCalendarSelectedDate}T00:00:00`);
+        mobileCalendarMonth.setDate(1);
+        mobileCalendarReturnFocus = trigger;
+        renderMobileQuickStatusCalendar();
+        mobileQuickStatusCalendar.hidden = false;
+        document.body.classList.add('attendance-date-picker-open');
+        mobileQuickStatusCalendar.querySelector(`[data-mobile-calendar-date="${mobileCalendarSelectedDate}"]`)?.focus();
+    };
+    mobileQuickStatusCalendar.addEventListener('click', event => {
+        const day = event.target.closest('[data-mobile-calendar-date]');
+        if (day) {
+            mobileCalendarSelectedDate = day.dataset.mobileCalendarDate;
+            renderMobileQuickStatusCalendar();
+            mobileQuickStatusCalendar.querySelector(`[data-mobile-calendar-date="${mobileCalendarSelectedDate}"]`)?.focus();
+            return;
+        }
+        if (event.target.closest('[data-mobile-calendar-prev]')) {
+            mobileCalendarMonth.setMonth(mobileCalendarMonth.getMonth() - 1);
+            renderMobileQuickStatusCalendar();
+            mobileQuickStatusCalendar.querySelector('[data-mobile-calendar-prev]').focus();
+            return;
+        }
+        if (event.target.closest('[data-mobile-calendar-next]')) {
+            mobileCalendarMonth.setMonth(mobileCalendarMonth.getMonth() + 1);
+            renderMobileQuickStatusCalendar();
+            mobileQuickStatusCalendar.querySelector('[data-mobile-calendar-next]').focus();
+            return;
+        }
+        if (event.target.closest('[data-mobile-calendar-cancel]')) {
+            closeMobileQuickStatusCalendar(true);
+            return;
+        }
+        if (event.target.closest('[data-mobile-calendar-confirm]')) {
+            const pending = pendingMobileQuickStatus;
+            closeMobileQuickStatusCalendar(false);
+            pendingMobileQuickStatus = null;
+            if (pending) {
+                void applyQuickAttendanceStatusForDate(pending.status, pending.indices, mobileCalendarSelectedDate);
+            }
+        }
+    });
+    mobileQuickStatusCalendar.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            closeMobileQuickStatusCalendar(true);
+            return;
+        }
+        if (event.key !== 'Tab') return;
+        const focusable = [...mobileQuickStatusCalendar.querySelectorAll('button')]
+            .filter(button => !button.disabled);
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    });
+    mobileQuickStatusCalendar.addEventListener('click', event => {
+        if (event.target === mobileQuickStatusCalendar) closeMobileQuickStatusCalendar(true);
+    });
     historyQuickFilters.addEventListener('click', event => {
         const button = event.target.closest('[data-att-quick-status]');
         if (!button || button.disabled) return;
         if (!selectedHistoryIndices.size) {
             toast('Select at least one attendance record before applying a status.', true);
+            return;
+        }
+        if (window.matchMedia('(max-width: 768px)').matches) {
+            openMobileQuickStatusCalendar(button.dataset.attQuickStatus, [...selectedHistoryIndices], button);
             return;
         }
         void applyQuickAttendanceStatus(button.dataset.attQuickStatus);
@@ -1072,12 +1181,22 @@ function createAttendanceModule(category, schoolProfile = {}) {
             const photo=member?.photo
                 ?`<img class="attendance-person-avatar attendance-person-photo" src="${escape(member.photo)}" alt="" aria-hidden="true">`
                 :`<span class="attendance-person-avatar">${escape(initials)}</span>`;
-            const mobileStatus = record.status
-                ? `<span class="attendance-badge ${statusClass(record.status)}">${escape(attendanceStatusLabel(record.status))}</span>`
+            const todayDate = today();
+            const recordIdentifiers = [record.memberId, record.studentId, record.memberDisplayId]
+                .filter(Boolean).map(String);
+            const todayRecord = member
+                ? attendanceRecordForMember(member, todayDate)
+                : records.find(item => item.date === todayDate
+                    && (!record.memberType || !item.memberType || item.memberType === record.memberType)
+                    && [item.memberId, item.studentId, item.memberDisplayId].filter(Boolean).map(String)
+                        .some(identifier => recordIdentifiers.includes(identifier)));
+            const todayStatus = todayRecord?.status || '';
+            const mobileStatus = todayStatus
+                ? `<span class="attendance-badge ${statusClass(todayStatus)}">${escape(attendanceStatusLabel(todayStatus))}</span>`
                 : '<span class="attendance-badge attendance-empty-status">Not marked</span>';
             const mobileContext = [record.memberType, record.classDepartment, record.section && record.section !== 'General' ? record.section : '']
                 .filter(Boolean).join(' · ');
-            return `<tr class="attendance-history-row"><td data-label="#"><span class="attendance-history-index">${historyPage * historyPageSize + row + 1}</span></td><td data-label="Member"><button type="button" class="attendance-person attendance-history-toggle" data-attendance-report="${index}" aria-label="Open attendance report for ${escape(record.memberName)}, ${formatDate(record.date)}, ${escape(attendanceStatusLabel(record.status) || 'Not marked')}, ID ${escape(displayId)}, ${escape(mobileContext)}">${photo}<span class="attendance-history-identity"><span class="attendance-history-mobile-summary"><time datetime="${escape(record.date)}"><i class="fas fa-calendar-day" aria-hidden="true"></i>${formatDate(record.date)}</time>${mobileStatus}</span><span class="attendance-history-name-row"><strong>${escape(record.memberName)}</strong><small class="attendance-history-mobile-id">ID ${escape(displayId)}</small></span><small class="attendance-history-mobile-context">${escape(mobileContext)}</small></span></button></td><td class="attendance-record-detail attendance-record-id" data-label="Member ID">${escape(displayId)}</td><td class="attendance-record-detail" data-label="Type">${escape(record.memberType)}</td><td class="attendance-record-detail" data-label="Date">${formatDate(record.date)}</td><td class="attendance-record-detail" data-label="Time in">${escape(formatAttendanceTime(record.checkInAt) || '—')}</td><td class="attendance-record-detail" data-label="Time out">${escape(formatAttendanceTime(record.checkOutAt) || '—')}</td><td class="attendance-record-detail" data-label="Class / Department">${escape(record.classDepartment)}</td><td class="attendance-record-detail" data-label="Section">${escape(record.section)}</td><td class="attendance-record-detail" data-label="Subject">${escape(record.subject)}</td><td class="attendance-record-detail" data-label="Officer">${escape(record.teacher)}</td><td class="attendance-record-detail" data-label="Status"><span class="attendance-badge ${statusClass(record.status)}">${escape(attendanceStatusLabel(record.status))}</span></td><td class="attendance-record-detail" data-label="Remarks">${escape(record.remarks || '—')}</td><td class="attendance-record-detail" data-label="Actions"><div class="attendance-row-actions"><button class="attendance-action attendance-view" data-action="view" data-index="${index}">View</button><button class="attendance-action attendance-edit" data-action="edit" data-index="${index}">Edit</button><button class="attendance-action attendance-delete" data-action="delete" data-index="${index}">Delete</button></div></td></tr>`;
+            return `<tr class="attendance-history-row"><td data-label="#"><span class="attendance-history-index">${historyPage * historyPageSize + row + 1}</span></td><td data-label="Member"><button type="button" class="attendance-person attendance-history-toggle" data-attendance-report="${index}" aria-label="Open attendance report for ${escape(record.memberName)}, ${formatDate(todayDate)}, ${escape(attendanceStatusLabel(todayStatus) || 'Not marked')}, ID ${escape(displayId)}, ${escape(mobileContext)}">${photo}<span class="attendance-history-identity"><span class="attendance-history-mobile-summary"><time datetime="${todayDate}"><i class="fas fa-calendar-day" aria-hidden="true"></i>${formatDate(todayDate)}</time>${mobileStatus}</span><span class="attendance-history-name-row"><strong>${escape(record.memberName)}</strong><small class="attendance-history-mobile-id">ID ${escape(displayId)}</small></span><small class="attendance-history-mobile-context">${escape(mobileContext)}</small></span></button></td><td class="attendance-record-detail attendance-record-id" data-label="Member ID">${escape(displayId)}</td><td class="attendance-record-detail" data-label="Type">${escape(record.memberType)}</td><td class="attendance-record-detail" data-label="Date">${formatDate(record.date)}</td><td class="attendance-record-detail" data-label="Time in">${escape(formatAttendanceTime(record.checkInAt) || '—')}</td><td class="attendance-record-detail" data-label="Time out">${escape(formatAttendanceTime(record.checkOutAt) || '—')}</td><td class="attendance-record-detail" data-label="Class / Department">${escape(record.classDepartment)}</td><td class="attendance-record-detail" data-label="Section">${escape(record.section)}</td><td class="attendance-record-detail" data-label="Subject">${escape(record.subject)}</td><td class="attendance-record-detail" data-label="Officer">${escape(record.teacher)}</td><td class="attendance-record-detail" data-label="Status"><span class="attendance-badge ${statusClass(record.status)}">${escape(attendanceStatusLabel(record.status))}</span></td><td class="attendance-record-detail" data-label="Remarks">${escape(record.remarks || '—')}</td><td class="attendance-record-detail" data-label="Actions"><div class="attendance-row-actions"><button class="attendance-action attendance-view" data-action="view" data-index="${index}">View</button><button class="attendance-action attendance-edit" data-action="edit" data-index="${index}">Edit</button><button class="attendance-action attendance-delete" data-action="delete" data-index="${index}">Delete</button></div></td></tr>`;
         }).join('');
         sec.querySelectorAll('.attendance-history-row').forEach(row=>{
             const memberButton=row.querySelector('[data-attendance-report]');
@@ -1131,6 +1250,82 @@ function createAttendanceModule(category, schoolProfile = {}) {
             toast(error.message||'Selected attendance records could not be updated. Check your access and try again.');
         }finally{
             isApplyingQuickStatus=false;
+            updateQuickStatusButtons();
+        }
+    };
+    const applyQuickAttendanceStatusForDate = async (status, selectedIndices, date) => {
+        const selectedRecords = selectedIndices.map(index => records[index]).filter(Boolean);
+        const selectedMembers = [...new Map(selectedRecords.map(record => {
+            const member = rosterMemberForAttendance(record) || {
+                id: String(record.memberId || record.studentId || record.memberDisplayId || record.memberName),
+                displayId: String(record.memberDisplayId || record.memberId || record.studentId || ''),
+                name: record.memberName || 'Attendance member',
+                type: record.memberType || 'Students',
+                class: record.classDepartment || '',
+                section: record.section || ''
+            };
+            return [`${member.type}:${member.id}`, { member, record }];
+        })).values()];
+        if (!selectedMembers.length) return;
+        const savedRecords = selectedMembers.map(({ member, record }) => {
+            const existing = attendanceRecordForMember(member, date);
+            return {
+                ...(existing || {}),
+                id: existing?.id || `ATT-${date}-${encodeURIComponent(member.id)}`,
+                memberId: member.id,
+                memberDisplayId: member.displayId,
+                ...(member.type === 'Students' ? { studentId: member.id } : {}),
+                memberName: member.name,
+                memberType: member.type,
+                date,
+                academicYear: existing?.academicYear || record.academicYear || '',
+                period: existing?.period || record.period || '',
+                classDepartment: member.class || record.classDepartment || '',
+                section: member.section || record.section || '',
+                subject: existing?.subject || record.subject || 'General',
+                teacher: existing?.teacher || record.teacher || 'Attendance Officer',
+                status,
+                remarks: existing?.remarks || '',
+                createdAt: existing?.createdAt || new Date().toISOString()
+            };
+        });
+        isApplyingQuickStatus = true;
+        updateQuickStatusButtons();
+        try {
+            const api = window.schoolPortalData;
+            if (api?.getIdentity?.()) {
+                if (typeof api.saveRecord !== 'function') throw new Error('Cloud attendance saving is unavailable.');
+                await Promise.all(savedRecords.map(record => api.saveRecord('attendance', record.id, record)));
+                void api.sync?.();
+            } else {
+                localStorage.setItem(key, JSON.stringify([
+                    ...savedRecords,
+                    ...records.filter(record => !savedRecords.some(saved =>
+                        record.date === saved.date
+                        && [record.memberId, record.studentId, record.memberDisplayId].filter(Boolean).map(String)
+                            .some(identifier => identifier === saved.memberId || identifier === saved.memberDisplayId)
+                        && (!record.memberType || record.memberType === saved.memberType)
+                    ))
+                ]));
+            }
+            records = [
+                ...savedRecords,
+                ...records.filter(record => !savedRecords.some(saved =>
+                    record.date === saved.date
+                    && [record.memberId, record.studentId, record.memberDisplayId].filter(Boolean).map(String)
+                        .some(identifier => identifier === saved.memberId || identifier === saved.memberDisplayId)
+                    && (!record.memberType || record.memberType === saved.memberType)
+                ))
+            ];
+            selectedHistoryIndices.clear();
+            render();
+            renderRegister();
+            toast(`${attendanceStatusLabel(status)} applied to ${savedRecords.length} member${savedRecords.length === 1 ? '' : 's'} on ${formatDate(date)}.`);
+        } catch (error) {
+            console.error('Selected attendance members could not be updated for the chosen date.', error);
+            toast(error.message || 'Attendance could not be saved for the selected date. Check your access and try again.');
+        } finally {
+            isApplyingQuickStatus = false;
             updateQuickStatusButtons();
         }
     };
