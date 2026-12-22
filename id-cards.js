@@ -743,7 +743,7 @@ function createIDCardsModule(category) {
         return 'night';
     };
     const formatAnnouncementTime = date => date.toLocaleTimeString([], {
-        hour: 'numeric', minute: '2-digit', hour12: true
+        hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true
     });
     const configureCamera = async stream => {
         const track = stream.getVideoTracks()[0];
@@ -805,7 +805,7 @@ function createIDCardsModule(category) {
         const rows = [
             ['Name', record.memberName],
             ['ID number', record.memberDisplayId || record.memberId],
-            ['Time', date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })],
+            ['Time', date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true })],
             ['Period', `Good ${timeOfDay(date)}`]
         ];
         scannerResultTableBody.replaceChildren(...rows.map(([label, value]) => {
@@ -972,7 +972,29 @@ function createIDCardsModule(category) {
             return item;
         }));
     };
-    const formatScanTime = value => new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const formatScanTime = value => new Date(value).toLocaleTimeString([], {
+        hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true
+    });
+    const readAttendanceSchedule = schoolId => {
+        const key = `schoolAttendanceSettings:${encodeURIComponent(String(schoolId || 'default'))}`;
+        try {
+            const settings = JSON.parse(localStorage.getItem(key) || '{}');
+            const isValidTime = value => typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+            return {
+                signInTime: isValidTime(settings.signInTime) ? settings.signInTime : '',
+                signOutTime: isValidTime(settings.signOutTime) ? settings.signOutTime : ''
+            };
+        } catch (error) {
+            console.error('Attendance schedule settings could not be read by the scanner.', error);
+            return null;
+        }
+    };
+    const isAfterSignInTime = (timestamp, signInTime) => {
+        if (!signInTime) return false;
+        const [hour, minute] = signInTime.split(':').map(Number);
+        const actual = new Date(timestamp);
+        return actual.getHours() * 3600 + actual.getMinutes() * 60 + actual.getSeconds() > hour * 3600 + minute * 60;
+    };
     const scanOutcome = (message, speechMessage = message, scanMethod = 'QR') => {
         scanStatus(message);
         return { recorded: false, message, speechMessage: `${scanMethod} scan. ${speechMessage}` };
@@ -1015,6 +1037,10 @@ function createIDCardsModule(category) {
             : card.memberType === 'Teacher' ? 'Teachers' : 'Staff';
         const memberId = memberRecordKey(rosterRecord);
         const date = localDate();
+        const attendanceSchedule = readAttendanceSchedule(identity.schoolId);
+        if (!attendanceSchedule) {
+            return outcome('Attendance schedule settings could not be read. Reload the portal and try again.');
+        }
         const recordId = `ATT-${date}-${encodeURIComponent(memberId)}`;
         const existing = attendanceRecords.find(record => record.date === date
             && String(record.memberId || record.studentId || '') === memberId
@@ -1040,6 +1066,9 @@ function createIDCardsModule(category) {
             return outcome(`${card.memberName} already checked out at ${formatScanTime(existing.checkOutAt)}.`);
         }
         const timestamp = new Date().toISOString();
+        const nextStatus = action === 'check-in'
+            ? isAfterSignInTime(timestamp, attendanceSchedule.signInTime) ? 'Late' : 'Present'
+            : existing?.status || 'Present';
         const record = {
             ...(existing || {}),
             id: existing?.id || recordId,
@@ -1053,7 +1082,7 @@ function createIDCardsModule(category) {
             section: rosterRecord.section || rosterRecord.sectionName || 'General',
             subject: existing?.subject || 'General',
             teacher: existing?.teacher || 'QR attendance scanner',
-            status: 'Present',
+            status: nextStatus,
             remarks: existing?.remarks || '',
             ...(action === 'check-in' ? { checkInAt: timestamp } : { checkOutAt: timestamp }),
             createdAt: existing?.createdAt || timestamp

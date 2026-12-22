@@ -9,6 +9,15 @@
 #attendanceModule button.attendance-btn-green{border-color:#86efac;background:#dcfce7;color:#15803d}
 #attendanceModule button.attendance-btn-red{border-color:#fca5a5;background:#fee2e2;color:#b91c1c}
 #attendanceModule button.attendance-btn-orange{border-color:#fcd34d;background:#fff7df;color:#a16207}
+#attendanceModule .attendance-schedule-settings{display:flex;align-items:end;gap:10px;margin:-6px 0 16px;padding:12px 14px;border:1px solid #dce3ed;border-radius:12px;background:#fff;box-shadow:0 6px 18px rgba(15,23,42,.04)}
+#attendanceModule .attendance-schedule-description{display:grid;min-width:220px;flex:1;gap:4px}
+#attendanceModule .attendance-schedule-description strong{color:#172033;font-size:11px;font-weight:800}
+#attendanceModule .attendance-schedule-description span{color:#64748b;font-size:9px;line-height:1.4}
+#attendanceModule .attendance-schedule-settings label{display:grid;min-width:130px;gap:5px;color:#475569;font-size:9px;font-weight:750}
+#attendanceModule .attendance-schedule-settings input{width:100%;height:38px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#172033;font:11px Poppins,"Segoe UI",sans-serif}
+#attendanceModule .attendance-schedule-settings button{min-height:38px;white-space:nowrap}
+#attendanceModule .attendance-schedule-settings input:focus-visible,
+#attendanceModule .attendance-schedule-settings button:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
 #attendanceModule .attendance-header-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto;flex-wrap:nowrap}
 #attendanceModule .attendance-header-actions .attendance-btn{min-height:40px;white-space:nowrap}
 #attendanceModule button.attendance-status-btn{border:1px solid #dce3ed;border-radius:7px;background:#f1f5f9;color:#334155;font:800 10px Poppins,"Segoe UI",sans-serif}
@@ -22,6 +31,12 @@
 #attendanceModule button.attendance-status-btn.active.excused{background:#ddd6fe;color:#5b21b6}
 
 @media(max-width:768px){
+    #attendanceModule .attendance-schedule-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:11px}
+    #attendanceModule .attendance-schedule-description{grid-column:1/-1;min-width:0}
+    #attendanceModule .attendance-schedule-settings label{min-width:0}
+    #attendanceModule .attendance-schedule-settings input,
+    #attendanceModule .attendance-schedule-settings button{min-height:42px}
+    #attendanceModule .attendance-schedule-settings button{grid-column:1/-1}
     #attendanceModule .attendance-header{align-items:stretch;flex-direction:column}
     #attendanceModule .attendance-header .attendance-btn{min-height:44px;width:100%}
     #attendanceModule .attendance-header-actions{width:100%;gap:6px}

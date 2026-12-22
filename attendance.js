@@ -35,6 +35,64 @@ function createAttendanceModule(category, schoolProfile = {}) {
     const key='schoolAttendanceRecords';let records=JSON.parse(localStorage.getItem(key)||'[]');let state={};let editingIndex=-1;let hasUnsavedChanges=false;let loadedAttendanceDate='';const fields=()=>Object.fromEntries([...sec.querySelectorAll('[data-att-field]')].map(field=>[field.name,field.value]));const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&gt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));const today=()=>{const date=new Date();return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`};const toast=(message,centered=false)=>{const el=sec.querySelector('[data-att-toast]');el.textContent=message;el.classList.toggle('attendance-toast-centered',centered);el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show','attendance-toast-centered'),2400)};const filteredMembers=()=>{if(editingIndex>=0){const member=rosterMemberForAttendance(records[editingIndex]);return member?[member]:[]}const type=fields().memberType;return type==='All Members'?members:members.filter(member=>member.type===type)};
     const attendanceStatuses=['Present','Absent','Sick','Late','Early Leaving','Excused'];
     const attendanceStatusHasCheckIn=status=>['Present','Late','Early Leaving'].includes(status);
+    const attendanceScheduleKey = `schoolAttendanceSettings:${encodeURIComponent(String(
+        window.schoolPortalData?.getIdentity?.()?.schoolId || schoolProfile.id || 'default'
+    ))}`;
+    const validAttendanceTime = value => typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+    let attendanceSchedule = { signInTime: '', signOutTime: '' };
+    try {
+        const savedSchedule = JSON.parse(localStorage.getItem(attendanceScheduleKey) || '{}');
+        if (savedSchedule && typeof savedSchedule === 'object' && !Array.isArray(savedSchedule)) {
+            attendanceSchedule = {
+                signInTime: validAttendanceTime(savedSchedule.signInTime) ? savedSchedule.signInTime : '',
+                signOutTime: validAttendanceTime(savedSchedule.signOutTime) ? savedSchedule.signOutTime : ''
+            };
+        }
+    } catch (error) {
+        console.error('Attendance schedule settings could not be loaded.', error);
+        toast('Attendance schedule settings could not be loaded.');
+    }
+    const attendanceSchedulePanel = document.createElement('div');
+    attendanceSchedulePanel.className = 'attendance-schedule-settings';
+    attendanceSchedulePanel.innerHTML = `<div class="attendance-schedule-description"><strong>Attendance schedule</strong><span>Check-ins after the sign-in time are marked Late. Sign-out time is a schedule reference; check-out is recorded by the scanner.</span></div><label>Sign-in time<input type="time" data-att-sign-in-time></label><label>Sign-out time<input type="time" data-att-sign-out-time></label><button class="attendance-btn attendance-btn-light" type="button" data-att-save-schedule>Save times</button>`;
+    const attendanceSignInInput = attendanceSchedulePanel.querySelector('[data-att-sign-in-time]');
+    const attendanceSignOutInput = attendanceSchedulePanel.querySelector('[data-att-sign-out-time]');
+    attendanceSignInInput.value = attendanceSchedule.signInTime;
+    attendanceSignOutInput.value = attendanceSchedule.signOutTime;
+    sec.querySelector('.attendance-stats')?.after(attendanceSchedulePanel);
+    const attendanceIsAfterSignInTime = (timestamp, time = attendanceSchedule.signInTime) => {
+        if (!time) return false;
+        const [hour, minute] = time.split(':').map(Number);
+        let actual;
+        if (timestamp instanceof Date) actual = timestamp;
+        else if (typeof timestamp === 'string' && /^([01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(timestamp)) {
+            const [actualHour, actualMinute, actualSecond = '0'] = timestamp.split(':').map(Number);
+            actual = new Date();
+            actual.setHours(actualHour, actualMinute, actualSecond, 0);
+        } else if (timestamp && typeof timestamp.toDate === 'function') actual = timestamp.toDate();
+        else actual = new Date(timestamp);
+        return actual.getHours() * 3600 + actual.getMinutes() * 60 + actual.getSeconds() > hour * 3600 + minute * 60;
+    };
+    const statusForAttendanceTime = (status, date, timestamp) =>
+        status === 'Present' && date === today() && attendanceIsAfterSignInTime(timestamp) ? 'Late' : status;
+    attendanceSchedulePanel.querySelector('[data-att-save-schedule]').addEventListener('click', () => {
+        const nextSchedule = {
+            signInTime: attendanceSignInInput.value,
+            signOutTime: attendanceSignOutInput.value
+        };
+        try {
+            localStorage.setItem(attendanceScheduleKey, JSON.stringify(nextSchedule));
+        } catch (error) {
+            console.error('Attendance schedule settings could not be saved.', error);
+            toast('Attendance schedule settings could not be saved.');
+            return;
+        }
+        attendanceSchedule = nextSchedule;
+        window.dispatchEvent(new CustomEvent('school-portal-attendance-schedule-updated', {
+            detail: { ...attendanceSchedule }
+        }));
+        toast('Attendance schedule saved.');
+    });
     const attendanceStatusKey=status=>String(status||'').toLowerCase().replace(/\s+/g,'-');
     const attendanceStatusLabel=status=>status==='Late'?'Late coming':status;
     const attendanceStatusMark=status=>({Present:'✓',Absent:'×',Sick:'S',Late:'◷','Early Leaving':'EL',Excused:'E'}[status]||'—');
@@ -337,7 +395,7 @@ function createAttendanceModule(category, schoolProfile = {}) {
         registerToggleButton.setAttribute('aria-expanded', String(isExpanded));
         registerToggleButton.innerHTML = `<i class="fas fa-chevron-${isExpanded ? 'up' : 'down'}" aria-hidden="true"></i> ${isExpanded ? 'Hide' : 'Show'} Monthly Register`;
     });
-    sec.querySelector('.attendance-stats')?.after(registerToggleWrap, register);
+    attendanceSchedulePanel.after(registerToggleWrap, register);
     const reportOverlay=document.createElement('div');
     reportOverlay.className='attendance-report-overlay';
     reportOverlay.hidden=true;
@@ -784,18 +842,26 @@ function createAttendanceModule(category, schoolProfile = {}) {
         : '—';
     const formatAttendanceTime = value => {
         if (!value) return '';
-        if (typeof value === 'string' && /^\d{1,2}:\d{2}(?::\d{2})?$/.test(value)) return value.slice(0, 5);
-        const date = typeof value.toDate === 'function' ? value.toDate() : new Date(value);
+        let date;
+        if (typeof value === 'string' && /^([01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(value)) {
+            const [hour, minute, second = '0'] = value.split(':').map(Number);
+            date = new Date();
+            date.setHours(hour, minute, second, 0);
+        } else {
+            date = typeof value.toDate === 'function' ? value.toDate() : new Date(value);
+        }
         return Number.isNaN(date.getTime())
             ? ''
-            : date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            : date.toLocaleTimeString([], {
+                hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true
+            });
     };
-    const attendanceCheckInTime = record => formatAttendanceTime(record?.checkInAt || record?.checkIn || record?.timeIn);
+    const attendanceCheckInValue = record => record?.checkInAt || record?.checkIn || record?.timeIn;
+    const attendanceCheckInTime = record => formatAttendanceTime(attendanceCheckInValue(record));
     const attendanceCheckOutTime = record => formatAttendanceTime(record?.checkOutAt || record?.checkOut || record?.timeOut);
-    const attendanceRecordCheckInTime = record => attendanceCheckInTime(record)
-        || (record?.date === today() && attendanceStatusHasCheckIn(record.status)
-            ? formatAttendanceTime(record.createdAt)
-            : '');
+    const attendanceRecordCheckInValue = record => attendanceCheckInValue(record)
+        || (record?.date === today() && attendanceStatusHasCheckIn(record.status) ? record.createdAt : '');
+    const attendanceRecordCheckInTime = record => formatAttendanceTime(attendanceRecordCheckInValue(record));
     const recordsForReportMember=member=>{
         const identifiers=new Set([member.id,member.displayId].filter(Boolean).map(String));
         return records.filter(record=>
@@ -1308,9 +1374,13 @@ function createAttendanceModule(category, schoolProfile = {}) {
             .filter(Boolean)
             .map(member => ({ member, record: attendanceRecordForMember(member, date) || {} }));
         if (!selectedMembers.length) return;
+        const recordedAt = new Date();
+        const recordedAtIso = recordedAt.toISOString();
         const savedRecords = selectedMembers.map(({ member, record }) => {
             const existing = attendanceRecordForMember(member, date);
-            const recordedAt = new Date().toISOString();
+            const savedStatus = statusForAttendanceTime(
+                status, date, attendanceRecordCheckInValue(existing) || recordedAt
+            );
             return {
                 ...(existing || {}),
                 id: existing?.id || `ATT-${date}-${encodeURIComponent(member.id)}`,
@@ -1326,12 +1396,12 @@ function createAttendanceModule(category, schoolProfile = {}) {
                 section: member.section || record.section || '',
                 subject: existing?.subject || record.subject || 'General',
                 teacher: existing?.teacher || record.teacher || 'Attendance Officer',
-                status,
-                ...(date === today() && attendanceStatusHasCheckIn(status) && !attendanceCheckInTime(existing)
-                    ? { checkInAt: recordedAt }
+                status: savedStatus,
+                ...(date === today() && attendanceStatusHasCheckIn(savedStatus) && !attendanceRecordCheckInTime(existing)
+                    ? { checkInAt: recordedAtIso }
                     : {}),
                 remarks: existing?.remarks || '',
-                createdAt: existing?.createdAt || recordedAt
+                createdAt: existing?.createdAt || recordedAtIso
             };
         });
         isApplyingQuickStatus = true;
@@ -1365,7 +1435,8 @@ function createAttendanceModule(category, schoolProfile = {}) {
             selectedAttendanceMemberKeys.clear();
             render();
             renderRegister();
-            toast(`${attendanceStatusLabel(status)} applied to ${savedRecords.length} member${savedRecords.length === 1 ? '' : 's'} on ${formatDate(date)}.`);
+            const appliedStatuses = [...new Set(savedRecords.map(record => attendanceStatusLabel(record.status)))].join(', ');
+            toast(`${appliedStatuses} applied to ${savedRecords.length} member${savedRecords.length === 1 ? '' : 's'} on ${formatDate(date)}.`);
         } catch (error) {
             console.error('Selected attendance members could not be updated for the chosen date.', error);
             toast(error.message || 'Attendance could not be saved for the selected date. Check your access and try again.');
@@ -1443,7 +1514,11 @@ function createAttendanceModule(category, schoolProfile = {}) {
         try {
             const api = window.schoolPortalData;
             if (nextStatus) {
-                const recordedAt = new Date().toISOString();
+                const recordedAt = new Date();
+                const recordedAtIso = recordedAt.toISOString();
+                const savedStatus = statusForAttendanceTime(
+                    nextStatus, date, attendanceRecordCheckInValue(existing) || recordedAt
+                );
                 const record = {
                     ...(existing || {}),
                     id: existing?.id || `ATT-${date}-${encodeURIComponent(member.id)}`,
@@ -1457,12 +1532,12 @@ function createAttendanceModule(category, schoolProfile = {}) {
                     section: member.section,
                     subject: existing?.subject || 'General',
                     teacher: existing?.teacher || 'Attendance Officer',
-                    status: nextStatus,
-                    ...(date === today() && attendanceStatusHasCheckIn(nextStatus) && !attendanceCheckInTime(existing)
-                        ? { checkInAt: recordedAt }
+                    status: savedStatus,
+                    ...(date === today() && attendanceStatusHasCheckIn(savedStatus) && !attendanceRecordCheckInTime(existing)
+                        ? { checkInAt: recordedAtIso }
                         : {}),
                     remarks: existing?.remarks || '',
-                    createdAt: existing?.createdAt || recordedAt
+                    createdAt: existing?.createdAt || recordedAtIso
                 };
                 if (api?.getIdentity?.()) {
                     if (typeof api.saveRecord !== 'function') throw new Error('Cloud attendance saving is unavailable.');
@@ -1587,10 +1662,14 @@ function createAttendanceModule(category, schoolProfile = {}) {
         }
         saveButton.disabled=true;
         setSaveStatus('Saving…');
-        const recordedAt = new Date().toISOString();
+        const recordedAt = new Date();
+        const recordedAtIso = recordedAt.toISOString();
         const savedRecords = selected.map(member => {
             const item = state[member.id];
             const existing = attendanceRecordForMember(member,data.date);
+            const savedStatus = statusForAttendanceTime(
+                item.status, data.date, attendanceRecordCheckInValue(existing) || recordedAt
+            );
             const record = {
                 ...(existing || {}),
                 id: existing?.id || `ATT-${Date.now()}-${member.id}`,
@@ -1606,12 +1685,12 @@ function createAttendanceModule(category, schoolProfile = {}) {
                 section: member.type === 'Students' ? member.section : data.section,
                 subject: data.subject || 'General',
                 teacher: data.teacher || 'Attendance Officer',
-                status: item.status,
-                ...(data.date === today() && attendanceStatusHasCheckIn(item.status) && !attendanceCheckInTime(existing)
-                    ? { checkInAt: recordedAt }
+                status: savedStatus,
+                ...(data.date === today() && attendanceStatusHasCheckIn(savedStatus) && !attendanceRecordCheckInTime(existing)
+                    ? { checkInAt: recordedAtIso }
                     : {}),
                 remarks: item.note || '',
-                createdAt: recordedAt
+                createdAt: recordedAtIso
             };
             return record;
         });
