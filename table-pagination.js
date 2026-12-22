@@ -91,20 +91,23 @@
         pager.setAttribute('role', 'group');
         pager.setAttribute('aria-label', 'Table pagination');
         pager.innerHTML = `
-            <label class="app-table-page-size">
-                <span>Rows per page</span>
-                <select aria-label="Rows per page">
-                    <option value="10">10</option>
-                    <option value="25" selected>25</option>
-                    <option value="50">50</option>
-                    <option value="100">100</option>
-                </select>
-            </label>
+            <div class="app-table-page-controls">
+                <label class="app-table-page-size">
+                    <span>Rows per page</span>
+                    <select aria-label="Rows per page">
+                        <option value="10">10</option>
+                        <option value="25" selected>25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </label>
+                <div class="app-table-page-actions">
+                    <button type="button" data-page-direction="-1" aria-label="Previous page">Previous</button>
+                    <button type="button" data-page-direction="1" aria-label="Next page">Next</button>
+                </div>
+            </div>
             <span class="app-table-page-status" aria-live="polite"></span>
-            <div class="app-table-page-actions">
-                <button type="button" data-page-direction="-1" aria-label="Previous page">Previous</button>
-                <button type="button" data-page-direction="1" aria-label="Next page">Next</button>
-            </div>`;
+            `;
         container.after(pager);
         return pager;
     };

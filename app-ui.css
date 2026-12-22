@@ -1241,3 +1241,9 @@ body.dark-mode,
         justify-content: flex-start;
     }
 }
+
+@media (max-width: 768px) {
+    .main > .dashboard-quick-actions {
+        display: none !important;
+    }
+}

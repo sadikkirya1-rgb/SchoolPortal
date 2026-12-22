@@ -5,7 +5,7 @@
   let students = read('school_students', []);
   if (!localStorage.getItem('school_students')) students = [];
   let editingId = null;
-  let previewingStudentId = null;
+  let selectedStudentId = null;
   const fields = ['firstName','lastName','admissionNo','dob','gender','bloodGroup','className','section','academicYear','rollNo','admissionDate','status','fatherName','motherName','guardianPhone','guardianEmail','address','emergency','nationality','religion','notes'];
   const $ = id => document.getElementById(id);
   const schoolLogo = () => document.querySelector('#schoolLogoMark img')?.src || '';
@@ -25,12 +25,13 @@
         <div class="students-card students-stat"><div><p>Female Students</p><h2 id="femaleStudents">0</h2></div><div class="students-stat-icon students-green"><i class="fas fa-child-dress"></i></div></div>
         <div class="students-card students-stat"><div><p>Present Today</p><h2 id="presentStudents">0</h2></div><div class="students-stat-icon students-orange"><i class="fas fa-check"></i></div></div>
       </section>
-      <div class="students-section-head"><div class="students-toolbar"><label class="students-search"><i class="fas fa-search"></i><input id="studentSearch" placeholder="Search student..."></label><input id="studentImportFile" class="students-file-input" type="file" accept=".csv,text/csv" hidden><div class="students-filter-actions"><button class="students-btn students-btn-light" id="studentImport" type="button"><i class="fas fa-file-import"></i> Import CSV</button><button class="students-btn students-btn-light" id="studentTemplate" type="button"><i class="fas fa-file-arrow-down"></i> Template</button><button class="students-btn students-btn-light" id="studentExport"><i class="fas fa-download"></i> Export</button></div><button class="students-btn students-btn-primary" data-student-add><i class="fas fa-plus"></i> Add Student</button></div></div><p class="students-import-status" id="studentImportStatus" role="status" aria-live="polite"></p>
+      <div class="students-section-head"><div class="students-toolbar"><label class="students-search"><i class="fas fa-search"></i><input id="studentSearch" placeholder="Search student..."></label><input id="studentImportFile" class="students-file-input" type="file" accept=".csv,text/csv" hidden><div class="students-filter-actions"><button class="students-btn students-btn-light" id="studentImport" type="button"><i class="fas fa-file-import"></i> Import CSV</button><button class="students-btn students-btn-light" id="studentTemplate" type="button"><i class="fas fa-file-arrow-down"></i> Template</button><button class="students-btn students-btn-light" id="studentExport"><i class="fas fa-download"></i> Export</button></div><div class="students-primary-actions"><div class="students-selected-actions is-selection-empty" id="studentSelectedActions"><button class="students-action students-selected-edit" type="button" data-student-selected-action="edit" title="Edit selected student" aria-label="Edit selected student"><i class="fas fa-pen" aria-hidden="true"></i></button><button class="students-action students-selected-toggle" type="button" data-student-selected-action="toggle"><i class="fas fa-user-slash" aria-hidden="true"></i><span>Status</span></button><button class="students-action students-selected-delete" type="button" data-student-selected-action="delete" title="Delete selected student" aria-label="Delete selected student"><i class="fas fa-trash" aria-hidden="true"></i></button></div><button class="students-btn students-btn-primary" data-student-add><i class="fas fa-plus"></i> Add Student</button></div></div></div><p class="students-import-status" id="studentImportStatus" role="status" aria-live="polite"></p><p class="students-selection-message" id="studentSelectionMessage" role="status" aria-live="polite" hidden></p>
       <div class="students-card students-table-card"><div class="students-mobile-list" id="studentMobileList"></div><div class="students-table-wrap"><table><thead><tr><th>Student</th><th>Admission No.</th><th>Class</th><th>Gender</th><th>Parent Phone</th><th>Status</th><th>Actions</th></tr></thead><tbody id="studentTable"></tbody></table></div></div>`;
   }
   function render() {
     const query = ($('studentSearch')?.value || '').toLowerCase().trim();
     const rows = students.filter(student => [student.firstName, student.lastName, student.admissionNo, student.className, student.section, student.guardianPhone, student.guardianEmail].join(' ').toLowerCase().includes(query));
+    if (selectedStudentId !== null && !rows.some(student => String(student.id) === selectedStudentId)) selectedStudentId = null;
     $('studentTable').innerHTML = rows.length ? rows.map(student => {
       const status = String(student.status || '').toLowerCase();
       const canToggleStatus = status === 'active' || status === 'inactive';
@@ -41,8 +42,34 @@
       const status = String(student.status || '').toLowerCase();
       const name = [student.firstName, student.lastName].filter(Boolean).join(' ') || 'Student';
       const classDetails = [student.className, student.section && `Section ${student.section}`].filter(Boolean).join(' · ') || 'Class not set';
-      return `<article class="students-mobile-card"><button class="students-mobile-card-open" type="button" data-preview="${escape(student.id)}" aria-label="View details for ${escape(name)}"><img class="students-mobile-img" src="${escape(student.photo || avatar(student))}" alt="" aria-hidden="true"><span class="students-mobile-info"><strong>${escape(name)}</strong><small>Admission ${escape(student.admissionNo || '—')} · ${escape(classDetails)}</small></span><span class="students-badge ${status === 'active' ? 'students-active' : status === 'inactive' ? 'students-inactive' : 'students-closed'}">${escape(student.status || 'Active')}</span><i class="fas fa-chevron-right students-mobile-chevron" aria-hidden="true"></i></button></article>`;
+      const selected = String(student.id) === selectedStudentId;
+      return `<article class="students-mobile-card${selected ? ' is-selected' : ''}"><button class="students-mobile-card-open" type="button" data-preview="${escape(student.id)}" aria-label="View details for ${escape(name)}"><img class="students-mobile-img" src="${escape(student.photo || avatar(student))}" alt="" aria-hidden="true"><span class="students-mobile-info"><strong>${escape(name)}</strong><small>Admission ${escape(student.admissionNo || '—')} · ${escape(classDetails)}</small></span><span class="students-badge ${status === 'active' ? 'students-active' : status === 'inactive' ? 'students-inactive' : 'students-closed'}">${escape(student.status || 'Active')}</span><i class="fas fa-chevron-right students-mobile-chevron" aria-hidden="true"></i></button><button class="students-mobile-select" type="button" data-student-select="${escape(student.id)}" aria-pressed="${selected}" aria-label="${selected ? 'Deselect' : 'Select'} ${escape(name)}"><i class="fas ${selected ? 'fa-check' : 'fa-circle'}" aria-hidden="true"></i></button></article>`;
     }).join('') : '<div class="students-empty"><i class="fas fa-graduation-cap fa-2x"></i><h3>No students found</h3><p>Add a new student or change your search.</p></div>';
+    const selectedStudent = students.find(student => String(student.id) === selectedStudentId);
+    const selectedActions = $('studentSelectedActions');
+    selectedActions.classList.toggle('is-selection-empty', !selectedStudent);
+    const editButton = selectedActions.querySelector('[data-student-selected-action="edit"]');
+    const toggleButton = selectedActions.querySelector('[data-student-selected-action="toggle"]');
+    const deleteButton = selectedActions.querySelector('[data-student-selected-action="delete"]');
+    if (!selectedStudent) {
+      delete editButton.dataset.edit;
+      delete toggleButton.dataset.toggleStatus;
+      delete deleteButton.dataset.delete;
+      toggleButton.disabled = false;
+      toggleButton.title = 'Select a student first';
+      toggleButton.setAttribute('aria-label', toggleButton.title);
+      toggleButton.innerHTML = '<i class="fas fa-user-slash" aria-hidden="true"></i><span>Status</span>';
+    } else {
+      const status = String(selectedStudent.status || '').toLowerCase();
+      const canToggleStatus = status === 'active' || status === 'inactive';
+      editButton.dataset.edit = selectedStudentId;
+      toggleButton.dataset.toggleStatus = selectedStudentId;
+      deleteButton.dataset.delete = selectedStudentId;
+      toggleButton.disabled = !canToggleStatus;
+      toggleButton.title = canToggleStatus ? `${action} selected student` : 'Status cannot be changed for this student';
+      toggleButton.setAttribute('aria-label', toggleButton.title);
+      toggleButton.innerHTML = `<i class="fas ${status === 'active' ? 'fa-user-slash' : 'fa-user-check'}" aria-hidden="true"></i><span>Status</span>`;
+    }
     $('totalStudents').textContent = students.length;
     $('maleStudents').textContent = students.filter(student => student.gender === 'Male').length;
     $('femaleStudents').textContent = students.filter(student => student.gender === 'Female').length;
@@ -154,21 +181,6 @@
       return parsed.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
     };
     const studentName = [student.firstName, student.lastName].filter(Boolean).join(' ') || 'Student';
-    previewingStudentId = String(student.id);
-    const editButton = $('studentPreviewEdit');
-    const toggleButton = $('studentPreviewToggle');
-    const deleteButton = $('studentPreviewDelete');
-    if (editButton) editButton.dataset.edit = previewingStudentId;
-    if (deleteButton) deleteButton.dataset.delete = previewingStudentId;
-    if (toggleButton) {
-      const status = String(student.status || '').toLowerCase();
-      const canToggleStatus = status === 'active' || status === 'inactive';
-      const action = status === 'active' ? 'Deactivate' : 'Activate';
-      toggleButton.disabled = !canToggleStatus;
-      toggleButton.title = canToggleStatus ? `${action} student` : 'Status cannot be changed for this student';
-      toggleButton.setAttribute('aria-label', toggleButton.title);
-      toggleButton.innerHTML = `<i class="fas ${status === 'active' ? 'fa-user-slash' : 'fa-user-check'}" aria-hidden="true"></i><span>${canToggleStatus ? action : 'Status fixed'}</span>`;
-    }
     $('studentPrintPreview').classList.add('show');
     $('printPhoto').src = student.photo || avatar(student);
     $('printLogo').src = schoolLogo() || imageFallback;
@@ -327,34 +339,28 @@
   }
   document.addEventListener('DOMContentLoaded', () => { const module=$('studentsModule'), oldModal=$('studentModal'); if(!module)return; module.innerHTML=moduleMarkup(); oldModal.className='students-modal'; oldModal.innerHTML=formMarkup(); const previewModal=document.createElement('div'); previewModal.id='studentPrintPreview'; previewModal.className='students-preview'; previewModal.innerHTML=`<div class="students-preview-container"><div class="students-preview-toolbar"><button class="students-btn students-btn-light" id="studentPrint"><i class="fas fa-print"></i> Print</button><button class="students-btn students-btn-light" id="studentPreviewClose">Close</button></div><div class="students-document"><div class="students-print-content"><div class="students-print-head"><img id="printLogo" class="students-print-logo"><div><h1>SMART SCHOOL</h1><h2>Student Information Record</h2><p>Excellence | Character | Knowledge</p></div></div><div class="students-document-title"><h2>STUDENT PROFILE</h2></div><div class="students-print-top"><table class="students-info-table"><tr><th>Admission No.</th><td id="printAdmission">-</td><th>Academic Year</th><td id="printYear">-</td></tr><tr><th>Student Name</th><td id="printName">-</td><th>Gender</th><td id="printGender">-</td></tr><tr><th>Date of Birth</th><td id="printDob">-</td><th>Blood Group</th><td id="printBlood">-</td></tr><tr><th>Class</th><td id="printClass">-</td><th>Roll Number</th><td id="printRoll">-</td></tr><tr><th>Status</th><td id="printStatus">-</td></tr></table><img id="printPhoto" class="students-print-photo"></div><div class="students-print-title">PARENT / GUARDIAN INFORMATION</div><table class="students-info-table"><tr><th>Father / Guardian</th><td id="printGuardian">-</td><th>Mother</th><td id="printMother">-</td></tr><tr><th>Phone</th><td id="printPhone">-</td><th>Email</th><td id="printEmail">-</td></tr><tr><th>Address</th><td colspan="3" id="printAddress">-</td></tr></table><div class="students-print-title">MEDICAL / SPECIAL NOTES</div><table class="students-info-table"><tr><td id="printNotes">-</td></tr></table><div class="students-signatures"><div class="students-signature"><div class="students-signature-line"></div><strong>Parent / Guardian</strong><span>Signature & Date</span></div><div class="students-signature"><div class="students-signature-line"></div><strong>Class Teacher</strong><span>Signature & Date</span></div><div class="students-signature"><div class="students-signature-line"></div><strong>Principal / Head of School</strong><span>Signature & Official Stamp</span></div></div></div><div class="students-print-footer">This document is an official student record generated by the School Management System.</div></div></div>`; document.body.appendChild(previewModal); render(); module.addEventListener('click',e=>{const button=e.target.closest('button');if(!button)return;if(button.matches('[data-student-add]'))openForm();if(button.dataset.edit)openForm(students.find(s=>s.id==button.dataset.edit));if(button.dataset.preview)preview(students.find(s=>s.id==button.dataset.preview));if(button.dataset.delete){const s=students.find(x=>x.id==button.dataset.delete);if(s&&confirm(`Delete ${s.firstName} ${s.lastName}?`)){students=students.filter(x=>x.id!=button.dataset.delete);save();render();}}}); $('studentSearch').addEventListener('input',render); $('studentExport').addEventListener('click',exportCSV); $('studentImport').addEventListener('click',()=>$('studentImportFile').click()); $('studentTemplate').addEventListener('click',()=>downloadCSV('students-import-template.csv',[csvHeaders])); $('studentImportFile').addEventListener('change',async event=>{const file=event.target.files?.[0];if(!file)return;$('studentImportStatus').textContent='Checking CSV…';try{await importCSV(file);}catch(error){console.error('Student CSV import failed.',error);$('studentImportStatus').textContent=error.message||'Unable to import this CSV file.';}finally{event.target.value='';}}); oldModal.addEventListener('click',e=>{if(e.target===oldModal||e.target.closest('[data-student-close]'))closeForm();}); const studentForm=$('studentsForm'); studentForm.addEventListener('input',updateStudentSummary); studentForm.addEventListener('change',updateStudentSummary); studentForm.addEventListener('submit',e=>{e.preventDefault();const data=Object.fromEntries(fields.map(id=>[id,$(id).value.trim()]));data.id=editingId || Date.now();data.photo=$('studentPhotoPreview').dataset.photo || '';if(editingId)students[students.findIndex(s=>s.id===editingId)]=data;else students.push(data);save();render();closeForm();}); $('photo').addEventListener('change',()=>readImage($('photo'),src=>{$('studentPhotoPreview').src=src;$('studentPhotoPreview').dataset.photo=src;updateStudentSummary();})); $('studentPrint').addEventListener('click',()=>window.print()); $('studentPreviewClose').addEventListener('click',()=>previewModal.classList.remove('show')); window.openStudentsModal=openForm; window.renderStudents=render; });
   document.addEventListener('DOMContentLoaded', () => {
-    const previewModal = $('studentPrintPreview');
-    const toolbar = previewModal?.querySelector('.students-preview-toolbar');
-    if (!previewModal || !toolbar) return;
-    const actions = document.createElement('div');
-    actions.className = 'students-mobile-preview-actions';
-    actions.innerHTML = '<button class="students-action students-preview-edit" type="button" id="studentPreviewEdit" data-student-preview-action="edit" title="Edit student" aria-label="Edit student"><i class="fas fa-pen" aria-hidden="true"></i><span>Edit</span></button><button class="students-action students-preview-toggle" type="button" id="studentPreviewToggle" data-student-preview-action="toggle"><i class="fas fa-user-slash" aria-hidden="true"></i><span>Deactivate</span></button><button class="students-action students-preview-delete" type="button" id="studentPreviewDelete" data-student-preview-action="delete" title="Delete student" aria-label="Delete student"><i class="fas fa-trash" aria-hidden="true"></i><span>Delete</span></button>';
-    toolbar.prepend(actions);
-    actions.addEventListener('click', event => {
-      const button = event.target.closest('[data-student-preview-action]');
-      if (!button || button.disabled) return;
-      const student = students.find(record => String(record.id) === previewingStudentId);
-      if (!student) return;
-      if (button.dataset.studentPreviewAction === 'edit') {
-        previewModal.classList.remove('show');
-        openForm(student);
-      } else if (button.dataset.studentPreviewAction === 'toggle') {
-        if (toggleStudentStatus(student)) preview(student);
-      } else if (button.dataset.studentPreviewAction === 'delete'
-        && confirm(`Delete ${student.firstName} ${student.lastName}?`)) {
-        students = students.filter(record => String(record.id) !== previewingStudentId);
-        save();
-        render();
-        previewModal.classList.remove('show');
-      }
-    });
-  });
-  document.addEventListener('DOMContentLoaded', () => {
     const module = $('studentsModule');
+    let selectionMessageTimer;
+    module?.addEventListener('click', event => {
+      const actionButton = event.target.closest('[data-student-selected-action]');
+      if (actionButton && selectedStudentId === null) {
+        const message = $('studentSelectionMessage');
+        message.textContent = 'Select a student card before using these actions.';
+        message.hidden = false;
+        clearTimeout(selectionMessageTimer);
+        selectionMessageTimer = setTimeout(() => {
+          message.hidden = true;
+          message.textContent = '';
+        }, 2400);
+        return;
+      }
+      const selectButton = event.target.closest('[data-student-select]');
+      if (!selectButton) return;
+      const id = selectButton.dataset.studentSelect;
+      selectedStudentId = selectedStudentId === id ? null : id;
+      $('studentSelectionMessage').hidden = true;
+      render();
+    });
     module?.addEventListener('click', event => {
       const button = event.target.closest('[data-toggle-status]');
       if (!button || button.disabled) return;

@@ -11,11 +11,18 @@
     font-size: 12px;
 }
 
+.app-table-page-controls,
 .app-table-page-size,
 .app-table-page-actions {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    white-space: nowrap;
+}
+
+.app-table-page-controls {
+    flex: 0 0 auto;
+    justify-content: space-between;
 }
 
 .app-table-page-size select,
@@ -72,6 +79,22 @@
     .app-table-page-status {
         flex: 1 1 100%;
         order: 1;
+    }
+
+    .app-table-page-controls {
+        gap: 6px;
+    }
+
+    .app-table-page-size,
+    .app-table-page-actions {
+        gap: 5px;
+        font-size: 11px;
+    }
+
+    .app-table-page-size select,
+    .app-table-page-actions button {
+        min-height: 32px;
+        padding: 5px 7px;
     }
 }
 
