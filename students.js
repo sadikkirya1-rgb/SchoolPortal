@@ -369,6 +369,17 @@
       toggleStudentStatus(student);
     });
   });
+
+  document.addEventListener('click', event => {
+    const printButton = event.target.closest('#studentPrintPreview #studentPrint');
+    if (!printButton) return;
+    document.body.classList.add('student-record-printing');
+    const restorePrintState = () => {
+      window.removeEventListener('afterprint', restorePrintState);
+      document.body.classList.remove('student-record-printing');
+    };
+    window.addEventListener('afterprint', restorePrintState, { once: true });
+  }, true);
 })();
 
 document.addEventListener('DOMContentLoaded', () => {

@@ -792,18 +792,79 @@ function createAttendanceModule(category, schoolProfile = {}) {
     reportViewButton.addEventListener('click',()=>setAttendanceReportDetailsVisible(!showingAttendanceReportDetails));
     reportCloseScreenButton.addEventListener('click',closeAttendanceReport);
     const printAttendanceReport=savePdf=>{
+        if(!reportMember){
+            toast('Open a member report before printing.');
+            return;
+        }
+        renderAttendanceReportDetails();
+        const reportDocument=reportDetails.querySelector('.attendance-report-document');
+        if(!reportDocument){
+            console.error('The attendance report document is unavailable for printing.');
+            toast('The attendance report could not be prepared for printing.');
+            return;
+        }
+        const attendanceStylesheet=Array.from(document.styleSheets)
+            .find(stylesheet=>stylesheet.href&&new URL(stylesheet.href).pathname.endsWith('/attendance.css'));
+        if(!attendanceStylesheet){
+            console.error('The attendance report stylesheet is unavailable for printing.');
+            toast('The attendance report could not be prepared for printing.');
+            return;
+        }
+        let attendanceStyles;
+        try{
+            attendanceStyles=Array.from(attendanceStylesheet.cssRules,rule=>rule.cssText).join('\n');
+        }catch(error){
+            console.error('The attendance report styles could not be loaded for printing.',error);
+            toast('The attendance report could not be prepared for printing.');
+            return;
+        }
+        const printWindow=window.open('','_blank');
+        if(!printWindow){
+            toast('Allow pop-ups to print attendance reports.');
+            return;
+        }
         const period=reportMonthFilter.value===''?reportYearSelect.value:`${reportYearSelect.value}-${String(Number(reportMonthFilter.value)+1).padStart(2,'0')}`;
         const memberId=String(reportMember?.displayId||'member').replace(/[^\w-]+/g,'-');
-        const originalTitle=document.title;
-        const restorePrintState=()=>{document.title=originalTitle;document.body.classList.remove('attendance-report-printing')};
-        document.title=`attendance-report-${memberId}-${period}`;
-        document.body.classList.add('attendance-report-printing');
-        window.addEventListener('afterprint',restorePrintState,{once:true});
+        const printTitle=`attendance-report-${memberId}-${period}`;
         if(savePdf)toast('Choose “Save as PDF” in the print dialog to save this report.');
         try{
-            window.print();
+            const printDocument=printWindow.document;
+            printDocument.open();
+            printDocument.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escape(printTitle)}</title></head><body class="attendance-report-printing"><section id="attendanceModule" class="module attendance-module"><div class="attendance-report-overlay"><section class="attendance-report-dialog"><section class="attendance-report-details"></section></section></div></section></body></html>`);
+            printDocument.close();
+            const styleElement=printDocument.createElement('style');
+            styleElement.textContent=`${attendanceStyles}
+                @page{size:A4 portrait;margin:10mm}
+                @page attendance-report{size:A4 portrait;margin:10mm}
+                @media print{
+                    body.attendance-report-printing,
+                    body.attendance-report-printing *{visibility:visible!important}
+                    #attendanceModule{display:block!important;position:static!important;width:100%!important;margin:0!important;padding:0!important}
+                    #attendanceModule .attendance-report-overlay{position:static!important;inset:auto!important;display:block!important;width:100%!important;margin:0!important;padding:0!important;background:#fff!important}
+                    #attendanceModule .attendance-report-dialog{position:static!important;display:block!important;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;padding:0!important;border:0!important;background:#fff!important;box-shadow:none!important}
+                    #attendanceModule .attendance-report-dialog>*:not(.attendance-report-details),
+                    #attendanceModule .attendance-report-document-tools{display:none!important}
+                    #attendanceModule .attendance-report-details{display:block!important;width:100%!important;margin:0!important;padding:0!important;border:0!important;background:#fff!important;page:attendance-report}
+                    #attendanceModule .attendance-report-document{display:block!important;width:100%!important;max-width:none!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
+                    #attendanceModule .attendance-report-details-wrap{max-width:none!important;overflow:visible!important}
+                    body.attendance-report-printing #attendanceModule .attendance-report-details table{display:table!important;width:100%!important;min-width:0!important;table-layout:fixed!important;border-collapse:collapse!important}
+                    body.attendance-report-printing #attendanceModule .attendance-report-details thead{display:table-header-group!important}
+                    body.attendance-report-printing #attendanceModule .attendance-report-details tbody{display:table-row-group!important}
+                    body.attendance-report-printing #attendanceModule .attendance-report-details tr{display:table-row!important;break-inside:avoid}
+                    body.attendance-report-printing #attendanceModule .attendance-report-details th,
+                    body.attendance-report-printing #attendanceModule .attendance-report-details td{display:table-cell!important;min-width:0;padding:4px 3px!important;font-size:6px!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important}
+                    body.attendance-report-printing #attendanceModule .attendance-report-details th{display:table-cell!important;min-width:0;padding:4px 3px!important;font-size:6px!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important}
+                    body.attendance-report-printing #attendanceModule .attendance-report-details td:before{display:none!important;content:none!important}
+                    body.attendance-report-printing #attendanceModule .attendance-report-details .attendance-report-details-empty{display:table-cell!important;text-align:center}
+                    body.attendance-report-printing #attendanceModule .attendance-report-document-summary{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+                }`;
+            printDocument.head.append(styleElement);
+            printDocument.querySelector('.attendance-report-details').innerHTML=reportDocument.outerHTML;
+            printWindow.addEventListener('afterprint',()=>printWindow.close(),{once:true});
+            printWindow.focus();
+            printWindow.print();
         }catch(error){
-            restorePrintState();
+            printWindow.close();
             console.error('The attendance report could not be printed.',error);
             toast('The print dialog could not be opened.');
         }
