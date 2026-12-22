@@ -237,8 +237,8 @@
 #attendanceModule .attendance-report-close{display:grid;width:40px;height:40px;flex:0 0 40px;place-items:center;border:0;border-radius:12px;background:#e2e8f0;color:#334155;font-size:16px;cursor:pointer}
 #attendanceModule .attendance-report-summary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;padding:14px 0}
 #attendanceModule .attendance-report-total{display:flex;min-height:56px;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;color:#334155}
-#attendanceModule .attendance-report-total span{font-size:10px;font-weight:700}
-#attendanceModule .attendance-report-total strong{font-size:18px}
+#attendanceModule .attendance-report-total span{min-width:0;overflow:hidden;font-size:10px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+#attendanceModule .attendance-report-total strong{flex:0 0 auto;font-size:18px}
 #attendanceModule .attendance-report-total.status-present{background:#f0fdf4;color:#15803d}
 #attendanceModule .attendance-report-total.status-absent{background:#fef2f2;color:#b91c1c}
 #attendanceModule .attendance-report-total.status-sick{background:#f0fdfa;color:#0f766e}
@@ -308,7 +308,7 @@ body.attendance-report-open #attendanceModule .attendance-toast{z-index:10001}
     #attendanceModule .attendance-report-year-label{flex:1}
     #attendanceModule .attendance-report-close{order:1}
     #attendanceModule .attendance-report-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px 0}
-    #attendanceModule .attendance-report-total{min-height:48px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:7px}
+    #attendanceModule .attendance-report-total{min-height:48px;flex-direction:row;align-items:center;justify-content:space-between;gap:6px;padding:7px}
     #attendanceModule .attendance-report-total span{font-size:9px}
     #attendanceModule .attendance-report-total strong{font-size:15px}
     #attendanceModule .attendance-report-calendar-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -377,9 +377,9 @@ body.attendance-report-open #attendanceModule .attendance-toast{z-index:10001}
 #attendanceModule .attendance-report-document-member dt{color:#64748b;font-size:8px;font-weight:750;text-transform:uppercase;letter-spacing:.4px}
 #attendanceModule .attendance-report-document-member dd{margin:3px 0 0;overflow-wrap:anywhere;color:#172033;font-size:10px;font-weight:800}
 #attendanceModule .attendance-report-document-summary{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;padding:12px 0}
-#attendanceModule .attendance-report-document-summary>div{display:grid;min-width:0;gap:5px;padding:9px;border:1px solid #e2e8f0;border-radius:8px;background:#fff}
-#attendanceModule .attendance-report-document-summary span{overflow:hidden;color:#64748b;font-size:8px;font-weight:750;text-overflow:ellipsis;white-space:nowrap}
-#attendanceModule .attendance-report-document-summary strong{color:#172033;font-size:17px;font-weight:900}
+#attendanceModule .attendance-report-document-summary>div{display:flex;min-width:0;align-items:center;justify-content:space-between;gap:8px;padding:9px;border:1px solid #e2e8f0;border-radius:8px;background:#fff}
+#attendanceModule .attendance-report-document-summary span{min-width:0;flex:1;overflow:hidden;color:#64748b;font-size:8px;font-weight:750;text-overflow:ellipsis;white-space:nowrap}
+#attendanceModule .attendance-report-document-summary strong{flex:0 0 auto;color:#172033;font-size:17px;font-weight:900}
 #attendanceModule .attendance-report-document-summary .status-present{border-color:#bbf7d0;background:#f0fdf4}
 #attendanceModule .attendance-report-document-summary .status-present strong{color:#15803d}
 #attendanceModule .attendance-report-document-summary .status-absent{border-color:#fecaca;background:#fef2f2}
@@ -513,7 +513,7 @@ body.attendance-report-open #attendanceModule .attendance-toast{z-index:10001}
     body.attendance-report-printing #attendanceModule .attendance-report-document-title h3{font-size:16px}
     body.attendance-report-printing #attendanceModule .attendance-report-document-member{gap:5px;padding:7px}
     body.attendance-report-printing #attendanceModule .attendance-report-document-summary{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:5px;padding:7px 0;overflow:visible}
-    body.attendance-report-printing #attendanceModule .attendance-report-document-summary>div{display:grid!important;gap:3px;padding:5px}
+    body.attendance-report-printing #attendanceModule .attendance-report-document-summary>div{display:flex!important;align-items:center;justify-content:space-between;gap:5px;padding:5px}
     body.attendance-report-printing #attendanceModule .attendance-report-document-summary span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     body.attendance-report-printing #attendanceModule .attendance-report-document-summary strong{font-size:12px}
     body.attendance-report-printing #attendanceModule .attendance-report-document-table-heading{padding:5px 0}
