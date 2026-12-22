@@ -15,6 +15,9 @@ function createAttendanceModule(category, schoolProfile = {}) {
     const sec=document.createElement('section');sec.className='module attendance-module';sec.id='attendanceModule';
     sec.innerHTML=`<div class="attendance-header"><div class="attendance-brand"><div class="attendance-brand-icon"><i class="fas fa-calendar-check"></i></div><div><h2>School Attendance</h2><p>Students • Teachers • Staff • Daily Attendance Management</p></div></div><button class="attendance-btn attendance-btn-primary" type="button" data-att-new><i class="fas fa-plus"></i> New Attendance</button></div><div class="attendance-stats"><div class="attendance-stat"><div class="attendance-stat-icon"><i class="fas fa-users"></i></div><div class="attendance-stat-value" data-att-stat="people">0</div><div class="attendance-stat-label">Total Members</div></div><div class="attendance-stat"><div class="attendance-stat-icon"><i class="fas fa-check"></i></div><div class="attendance-stat-value" data-att-stat="present">0</div><div class="attendance-stat-label">Present Today</div></div><div class="attendance-stat"><div class="attendance-stat-icon"><i class="fas fa-xmark"></i></div><div class="attendance-stat-value" data-att-stat="absent">0</div><div class="attendance-stat-label">Absent Today</div></div><div class="attendance-stat"><div class="attendance-stat-icon"><i class="fas fa-clock"></i></div><div class="attendance-stat-value" data-att-stat="late">0</div><div class="attendance-stat-label">Late Today</div></div><div class="attendance-stat"><div class="attendance-stat-icon"><i class="fas fa-percent"></i></div><div class="attendance-stat-value" data-att-stat="rate">0%</div><div class="attendance-stat-label">Attendance Rate</div></div></div><div class="attendance-panel attendance-editor" data-att-editor><div class="attendance-heading"><div class="attendance-heading-left"><div class="attendance-section-icon"><i class="fas fa-check"></i></div><div><h3>Attendance Entry</h3><p class="attendance-subtitle">Create and record daily attendance</p></div></div><div><span class="library-badge" data-att-editing>New Attendance</span> <button class="attendance-btn attendance-btn-light" type="button" data-att-close>Close</button></div></div><div class="attendance-fields"><div class="attendance-field"><label>Attendance Date *</label><input name="date" type="date" data-att-field></div><div class="attendance-field"><label>Academic Year</label><select name="academicYear" data-att-field><option>2026/27</option><option>2025/26</option><option>2027/28</option></select></div><div class="attendance-field"><label>Academic Period</label><select name="period" data-att-field><option>Term 1</option><option>Term 2</option><option>Term 3</option><option>Semester 1</option><option>Semester 2</option></select></div><div class="attendance-field"><label>Member Type</label><select name="memberType" data-att-field><option>Students</option><option>Teachers</option><option>Staff</option><option>All Members</option></select></div><div class="attendance-field"><label>Class / Department</label><select name="classDepartment" data-att-field><option>Grade 1</option><option>Grade 2</option><option>Grade 3</option><option>Grade 4</option><option>Grade 5</option><option>Grade 6</option><option>Grade 7</option><option>Grade 8</option><option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option><option>Teaching Staff</option><option>Administration</option><option>Support Staff</option></select></div><div class="attendance-field"><label>Section</label><select name="section" data-att-field><option>A</option><option>B</option><option>C</option><option>D</option><option>General</option></select></div><div class="attendance-field"><label>Subject / Period</label><input name="subject" placeholder="e.g. Mathematics" data-att-field></div><div class="attendance-field"><label>Teacher / Attendance Officer</label><input name="teacher" placeholder="Teacher name" data-att-field></div></div><div class="attendance-mark-panel"><div class="attendance-mark-header"><div><h3>Mark Attendance</h3><p>Select Present, Absent, Late or Excused for each member.</p></div><div class="attendance-mark-actions"><button class="attendance-btn attendance-btn-green" type="button" data-att-all="Present">✓ All Present</button><button class="attendance-btn attendance-btn-red" type="button" data-att-all="Absent">✕ All Absent</button><button class="attendance-btn attendance-btn-orange" type="button" data-att-all="Late">⏰ All Late</button></div></div><div class="attendance-member-list" data-att-members></div><div class="attendance-summary"><div class="attendance-summary-box attendance-summary-present"><strong data-att-count="Present">0</strong><span>Present</span></div><div class="attendance-summary-box attendance-summary-absent"><strong data-att-count="Absent">0</strong><span>Absent</span></div><div class="attendance-summary-box attendance-summary-late"><strong data-att-count="Late">0</strong><span>Late</span></div><div class="attendance-summary-box attendance-summary-excused"><strong data-att-count="Excused">0</strong><span>Excused</span></div></div></div><div class="attendance-form-actions"><button class="attendance-btn attendance-btn-light" type="button" data-att-reset>Reset</button><button class="attendance-btn attendance-btn-primary" type="button" data-att-save><i class="fas fa-save"></i> Save Attendance</button></div></div><div class="attendance-panel attendance-records"><div class="attendance-records-heading"><div class="attendance-record-title"><div class="attendance-section-icon"><i class="fas fa-clipboard-list"></i></div><div><h3>Attendance Records</h3><p class="attendance-subtitle">Daily attendance history and member records</p></div></div><div class="attendance-tools"><input class="attendance-search" type="search" placeholder="Search member, class, section..." data-att-search><select class="attendance-search" data-att-status><option value="">All Status</option><option>Present</option><option>Absent</option><option>Late</option><option>Excused</option></select><button class="attendance-btn attendance-btn-light" type="button" data-att-print><i class="fas fa-print"></i> Print</button><button class="attendance-btn attendance-btn-light" type="button" data-att-export><i class="fas fa-download"></i> CSV</button></div></div><div class="attendance-table-wrap"><table class="attendance-table"><thead><tr><th>#</th><th>Member</th><th>Type</th><th>Date</th><th>Time In</th><th>Time Out</th><th>Class / Department</th><th>Section</th><th>Subject</th><th>Officer</th><th>Status</th><th>Remarks</th><th>Actions</th></tr></thead><tbody data-att-table></tbody></table><div class="attendance-empty" data-att-empty>No attendance records found.</div></div></div><div class="attendance-toast" data-att-toast></div>`;
     sec.querySelector('[data-att-stat="rate"]')?.closest('.attendance-stat')?.remove();
+    const historySearchInput=sec.querySelector('[data-att-search]');
+    historySearchInput.placeholder='Search name, ID, class or section';
+    historySearchInput.setAttribute('aria-label','Search attendance by name, ID, class, or section');
     const members = [];
     const key='schoolAttendanceRecords';let records=JSON.parse(localStorage.getItem(key)||'[]');let state={};let editingIndex=-1;let hasUnsavedChanges=false;let loadedAttendanceDate='';const fields=()=>Object.fromEntries([...sec.querySelectorAll('[data-att-field]')].map(field=>[field.name,field.value]));const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));const today=()=>new Date().toISOString().slice(0,10);const toast=message=>{const el=sec.querySelector('[data-att-toast]');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2400)};const filteredMembers=()=>{if(editingIndex>=0){const member=rosterMemberForAttendance(records[editingIndex]);return member?[member]:[]}const type=fields().memberType;return type==='All Members'?members:members.filter(member=>member.type===type)};
     const attendanceStatuses=['Present','Absent','Sick','Late','Early Leaving','Excused'];
@@ -99,18 +102,44 @@ function createAttendanceModule(category, schoolProfile = {}) {
     const historyTableWrap = historyRecordsSection?.querySelector('.attendance-table-wrap');
     const historyFilters = document.createElement('div');
     historyFilters.className = 'attendance-history-filters';
-    historyFilters.innerHTML = `<input type="month" aria-label="Filter attendance by month" data-att-history-month><select aria-label="Filter attendance by member type" data-att-history-type><option value="">All types</option><option>Students</option><option>Teachers</option><option>Staff</option></select><select aria-label="Filter attendance by class or department" data-att-history-class><option value="">All classes</option></select><select aria-label="Filter attendance by section" data-att-history-section><option value="">All sections</option></select>`;
+    historyFilters.id = 'attendanceHistoryAdvancedFilters';
+    historyFilters.innerHTML = `<label>Month<input type="month" aria-label="Filter attendance by month" data-att-history-month></label><label>Member type<select aria-label="Filter attendance by member type" data-att-history-type><option value="">All types</option><option>Students</option><option>Teachers</option><option>Staff</option></select></label><label>Class / department<select aria-label="Filter attendance by class or department" data-att-history-class><option value="">All classes</option></select></label><label>Section<select aria-label="Filter attendance by section" data-att-history-section><option value="">All sections</option></select></label>`;
     const historyStatusSelect=sec.querySelector('[data-att-status]');
     [...historyStatusSelect.options].find(option=>option.value==='Late').textContent='Late coming';
     ['Sick','Early Leaving'].forEach(status=>historyStatusSelect.add(new Option(attendanceStatusLabel(status),status)));
+    const historyStatusLabel = document.createElement('label');
+    historyStatusLabel.append('Status', historyStatusSelect);
+    historyFilters.prepend(historyStatusLabel);
     const historyToolbar = historyRecordsSection?.querySelector('.attendance-tools');
+    const historyFilterToggle = document.createElement('button');
+    historyFilterToggle.type = 'button';
+    historyFilterToggle.className = 'attendance-btn attendance-btn-light attendance-history-filter-toggle';
+    historyFilterToggle.setAttribute('aria-controls', historyFilters.id);
+    historyFilterToggle.setAttribute('aria-expanded', 'false');
+    historyFilterToggle.innerHTML = '<i class="fas fa-filter" aria-hidden="true"></i> Filters';
+    const historyActiveFilters = document.createElement('div');
+    historyActiveFilters.className = 'attendance-history-active-filters';
+    historyActiveFilters.setAttribute('aria-label', 'Active attendance filters');
+    historyFilters.append(historyActiveFilters);
     const historyActions = document.createElement('div');
     historyActions.className = 'attendance-history-actions';
+    const historyControlRow = document.createElement('div');
+    historyControlRow.className = 'attendance-history-control-row';
+    const historyHeadingCount = document.createElement('span');
+    historyHeadingCount.className = 'attendance-history-heading-count';
+    const historyHeading = historyRecordsSection?.querySelector('.attendance-record-title > div:last-child');
+    historyHeading?.querySelector('.attendance-subtitle')?.remove();
+    historyHeading?.append(historyHeadingCount);
     const printAttendanceButton = historyToolbar?.querySelector('[data-att-print]');
     const exportAttendanceButton = historyToolbar?.querySelector('[data-att-export]');
     if (printAttendanceButton) historyActions.append(printAttendanceButton);
     if (exportAttendanceButton) historyActions.append(exportAttendanceButton);
-    historyToolbar?.append(historyFilters, historyActions);
+    historyControlRow.append(historyFilterToggle, historyActions);
+    historyToolbar?.append(historyControlRow, historyFilters);
+    historyFilterToggle.addEventListener('click', () => {
+        const isOpen = historyFilters.classList.toggle('is-open');
+        historyFilterToggle.setAttribute('aria-expanded', String(isOpen));
+    });
     const historyPagination = document.createElement('div');
     historyPagination.className = 'attendance-history-pagination';
     historyPagination.innerHTML = `<span data-att-history-count></span><label>Rows per page <select data-att-history-page-size aria-label="Attendance history rows per page"><option>10</option><option selected>25</option><option>50</option><option>100</option></select></label><div><button type="button" class="attendance-btn attendance-btn-light" data-att-history-prev aria-label="Previous page" title="Previous page"><i class="fas fa-chevron-left" aria-hidden="true"></i></button><span data-att-history-page></span><button type="button" class="attendance-btn attendance-btn-light" data-att-history-next aria-label="Next page" title="Next page"><i class="fas fa-chevron-right" aria-hidden="true"></i></button></div>`;
@@ -888,8 +917,43 @@ function createAttendanceModule(category, schoolProfile = {}) {
                 && (!section || record.section === section);
         });
     };
+    const updateHistoryActiveFilters = () => {
+        const search = sec.querySelector('[data-att-search]').value.trim();
+        const status = sec.querySelector('[data-att-status]').value;
+        const month = historyFilters.querySelector('[data-att-history-month]').value;
+        const monthLabel = month
+            ? new Date(`${month}-01T00:00:00`).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
+            : '';
+        const filters = [
+            ['search', search && `Search: ${search}`],
+            ['status', status && `Status: ${attendanceStatusLabel(status)}`],
+            ['month', monthLabel && `Month: ${monthLabel}`],
+            ['type', historyFilters.querySelector('[data-att-history-type]').value && `Type: ${historyFilters.querySelector('[data-att-history-type]').value}`],
+            ['class', historyFilters.querySelector('[data-att-history-class]').value && `Class: ${historyFilters.querySelector('[data-att-history-class]').value}`],
+            ['section', historyFilters.querySelector('[data-att-history-section]').value && `Section: ${historyFilters.querySelector('[data-att-history-section]').value}`]
+        ].filter(([, label]) => label);
+        historyActiveFilters.innerHTML = filters.map(([key, label]) => `<button type="button" data-att-history-clear="${key}" aria-label="Remove ${escape(label)} filter">${escape(label)} <i class="fas fa-xmark" aria-hidden="true"></i></button>`).join('');
+        historyActiveFilters.hidden = filters.length === 0;
+    };
+    historyActiveFilters.addEventListener('click', event => {
+        const clearButton = event.target.closest('[data-att-history-clear]');
+        if (!clearButton) return;
+        const selectors = {
+            search: '[data-att-search]',
+            status: '[data-att-status]',
+            month: '[data-att-history-month]',
+            type: '[data-att-history-type]',
+            class: '[data-att-history-class]',
+            section: '[data-att-history-section]'
+        };
+        const field = sec.querySelector(selectors[clearButton.dataset.attHistoryClear]);
+        if (field) field.value = '';
+        historyPage = 0;
+        render();
+    });
     const render = () => {
         const filtered = filteredHistoryRecords();
+        updateHistoryActiveFilters();
         const pageCount = Math.max(1, Math.ceil(filtered.length / historyPageSize));
         historyPage = Math.min(historyPage, pageCount - 1);
         const pageRecords = filtered.slice(historyPage * historyPageSize, (historyPage + 1) * historyPageSize);
@@ -910,6 +974,7 @@ function createAttendanceModule(category, schoolProfile = {}) {
         sec.querySelectorAll('[data-action="view"]').forEach(button=>{button.textContent='View report'});
         sec.querySelector('[data-att-empty]').style.display = filtered.length ? 'none' : 'block';
         historyPagination.querySelector('[data-att-history-count]').textContent = `${filtered.length} records`;
+        historyHeadingCount.textContent = `${filtered.length} records`;
         historyPagination.querySelector('[data-att-history-page]').textContent = `Page ${historyPage + 1} of ${pageCount}`;
         historyPagination.querySelector('[data-att-history-prev]').disabled = historyPage === 0;
         historyPagination.querySelector('[data-att-history-next]').disabled = historyPage >= pageCount - 1;
