@@ -10207,7 +10207,7 @@ Total Amount: ${po.currency} ${po.total.toFixed(2)}
                 const category = parentUl?.previousElementSibling?.innerText.trim() || 'Operations Department';
                 let attendanceModule = document.getElementById('attendanceModule');
                 if (!attendanceModule) {
-                    attendanceModule = createAttendanceModule(category);
+                    attendanceModule = createAttendanceModule(category, currentSchool || {});
                     const dashboardEl = document.querySelector('.main > .dashboard-shell');
                     if (dashboardEl) dashboardEl.parentNode.insertBefore(attendanceModule, dashboardEl);
                 }

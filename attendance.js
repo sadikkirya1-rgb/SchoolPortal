@@ -1,6 +1,20 @@
-function createAttendanceModule(category) {
+function createAttendanceModule(category, schoolProfile = {}) {
+    const reportSchoolName=String(schoolProfile.schoolName||schoolProfile.name||'School').trim()||'School';
+    const rawSchoolLogo=String(schoolProfile.logoURL||schoolProfile.logoUrl||localStorage.getItem('school_logo')||'').trim();
+    let reportSchoolLogo='';
+    if(/^data:image\/(?:png|jpe?g|gif|webp);base64,/i.test(rawSchoolLogo)||/^data:image\/svg\+xml(?:;charset=[^;,]+)?,/i.test(rawSchoolLogo)){
+        reportSchoolLogo=rawSchoolLogo;
+    }else if(rawSchoolLogo){
+        try{
+            const logoUrl=new URL(rawSchoolLogo,window.location.href);
+            if(logoUrl.protocol==='https:'||logoUrl.origin===window.location.origin)reportSchoolLogo=logoUrl.href;
+        }catch(error){
+            console.warn('The school logo URL could not be used in the attendance report.',error);
+        }
+    }
     const sec=document.createElement('section');sec.className='module attendance-module';sec.id='attendanceModule';
     sec.innerHTML=`<div class="attendance-header"><div class="attendance-brand"><div class="attendance-brand-icon"><i class="fas fa-calendar-check"></i></div><div><h2>School Attendance</h2><p>Students • Teachers • Staff • Daily Attendance Management</p></div></div><button class="attendance-btn attendance-btn-primary" type="button" data-att-new><i class="fas fa-plus"></i> New Attendance</button></div><div class="attendance-stats"><div class="attendance-stat"><div class="attendance-stat-icon"><i class="fas fa-users"></i></div><div class="attendance-stat-value" data-att-stat="people">0</div><div class="attendance-stat-label">Total Members</div></div><div class="attendance-stat"><div class="attendance-stat-icon"><i class="fas fa-check"></i></div><div class="attendance-stat-value" data-att-stat="present">0</div><div class="attendance-stat-label">Present Today</div></div><div class="attendance-stat"><div class="attendance-stat-icon"><i class="fas fa-xmark"></i></div><div class="attendance-stat-value" data-att-stat="absent">0</div><div class="attendance-stat-label">Absent Today</div></div><div class="attendance-stat"><div class="attendance-stat-icon"><i class="fas fa-clock"></i></div><div class="attendance-stat-value" data-att-stat="late">0</div><div class="attendance-stat-label">Late Today</div></div><div class="attendance-stat"><div class="attendance-stat-icon"><i class="fas fa-percent"></i></div><div class="attendance-stat-value" data-att-stat="rate">0%</div><div class="attendance-stat-label">Attendance Rate</div></div></div><div class="attendance-panel attendance-editor" data-att-editor><div class="attendance-heading"><div class="attendance-heading-left"><div class="attendance-section-icon"><i class="fas fa-check"></i></div><div><h3>Attendance Entry</h3><p class="attendance-subtitle">Create and record daily attendance</p></div></div><div><span class="library-badge" data-att-editing>New Attendance</span> <button class="attendance-btn attendance-btn-light" type="button" data-att-close>Close</button></div></div><div class="attendance-fields"><div class="attendance-field"><label>Attendance Date *</label><input name="date" type="date" data-att-field></div><div class="attendance-field"><label>Academic Year</label><select name="academicYear" data-att-field><option>2026/27</option><option>2025/26</option><option>2027/28</option></select></div><div class="attendance-field"><label>Academic Period</label><select name="period" data-att-field><option>Term 1</option><option>Term 2</option><option>Term 3</option><option>Semester 1</option><option>Semester 2</option></select></div><div class="attendance-field"><label>Member Type</label><select name="memberType" data-att-field><option>Students</option><option>Teachers</option><option>Staff</option><option>All Members</option></select></div><div class="attendance-field"><label>Class / Department</label><select name="classDepartment" data-att-field><option>Grade 1</option><option>Grade 2</option><option>Grade 3</option><option>Grade 4</option><option>Grade 5</option><option>Grade 6</option><option>Grade 7</option><option>Grade 8</option><option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option><option>Teaching Staff</option><option>Administration</option><option>Support Staff</option></select></div><div class="attendance-field"><label>Section</label><select name="section" data-att-field><option>A</option><option>B</option><option>C</option><option>D</option><option>General</option></select></div><div class="attendance-field"><label>Subject / Period</label><input name="subject" placeholder="e.g. Mathematics" data-att-field></div><div class="attendance-field"><label>Teacher / Attendance Officer</label><input name="teacher" placeholder="Teacher name" data-att-field></div></div><div class="attendance-mark-panel"><div class="attendance-mark-header"><div><h3>Mark Attendance</h3><p>Select Present, Absent, Late or Excused for each member.</p></div><div class="attendance-mark-actions"><button class="attendance-btn attendance-btn-green" type="button" data-att-all="Present">✓ All Present</button><button class="attendance-btn attendance-btn-red" type="button" data-att-all="Absent">✕ All Absent</button><button class="attendance-btn attendance-btn-orange" type="button" data-att-all="Late">⏰ All Late</button></div></div><div class="attendance-member-list" data-att-members></div><div class="attendance-summary"><div class="attendance-summary-box attendance-summary-present"><strong data-att-count="Present">0</strong><span>Present</span></div><div class="attendance-summary-box attendance-summary-absent"><strong data-att-count="Absent">0</strong><span>Absent</span></div><div class="attendance-summary-box attendance-summary-late"><strong data-att-count="Late">0</strong><span>Late</span></div><div class="attendance-summary-box attendance-summary-excused"><strong data-att-count="Excused">0</strong><span>Excused</span></div></div></div><div class="attendance-form-actions"><button class="attendance-btn attendance-btn-light" type="button" data-att-reset>Reset</button><button class="attendance-btn attendance-btn-primary" type="button" data-att-save><i class="fas fa-save"></i> Save Attendance</button></div></div><div class="attendance-panel attendance-records"><div class="attendance-records-heading"><div class="attendance-record-title"><div class="attendance-section-icon"><i class="fas fa-clipboard-list"></i></div><div><h3>Attendance Records</h3><p class="attendance-subtitle">Daily attendance history and member records</p></div></div><div class="attendance-tools"><input class="attendance-search" type="search" placeholder="Search member, class, section..." data-att-search><select class="attendance-search" data-att-status><option value="">All Status</option><option>Present</option><option>Absent</option><option>Late</option><option>Excused</option></select><button class="attendance-btn attendance-btn-light" type="button" data-att-print><i class="fas fa-print"></i> Print</button><button class="attendance-btn attendance-btn-light" type="button" data-att-export><i class="fas fa-download"></i> CSV</button></div></div><div class="attendance-table-wrap"><table class="attendance-table"><thead><tr><th>#</th><th>Member</th><th>Type</th><th>Date</th><th>Time In</th><th>Time Out</th><th>Class / Department</th><th>Section</th><th>Subject</th><th>Officer</th><th>Status</th><th>Remarks</th><th>Actions</th></tr></thead><tbody data-att-table></tbody></table><div class="attendance-empty" data-att-empty>No attendance records found.</div></div></div><div class="attendance-toast" data-att-toast></div>`;
+    sec.querySelector('[data-att-stat="rate"]')?.closest('.attendance-stat')?.remove();
     const members = [];
     const key='schoolAttendanceRecords';let records=JSON.parse(localStorage.getItem(key)||'[]');let state={};let editingIndex=-1;let hasUnsavedChanges=false;let loadedAttendanceDate='';const fields=()=>Object.fromEntries([...sec.querySelectorAll('[data-att-field]')].map(field=>[field.name,field.value]));const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));const today=()=>new Date().toISOString().slice(0,10);const toast=message=>{const el=sec.querySelector('[data-att-toast]');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2400)};const filteredMembers=()=>{if(editingIndex>=0){const member=rosterMemberForAttendance(records[editingIndex]);return member?[member]:[]}const type=fields().memberType;return type==='All Members'?members:members.filter(member=>member.type===type)};
     const attendanceStatuses=['Present','Absent','Sick','Late','Early Leaving','Excused'];
@@ -121,7 +135,50 @@ function createAttendanceModule(category) {
     reportOverlay.className='attendance-report-overlay';
     reportOverlay.hidden=true;
     reportOverlay.innerHTML=`<section class="attendance-report-dialog" role="dialog" aria-modal="true" aria-labelledby="attendanceReportTitle"><header class="attendance-report-header"><div class="attendance-report-profile"><div class="attendance-report-avatar" data-att-report-avatar></div><div><h2 id="attendanceReportTitle" data-att-report-name></h2><p><span data-att-report-id></span><span data-att-report-type></span></p></div></div><label class="attendance-report-year-label">Calendar year<select data-att-report-year aria-label="Attendance report calendar year"></select></label><label class="attendance-report-month-filter-label">Month<select data-att-report-month-filter aria-label="Filter attendance report by month"><option value="">All months</option></select></label><button class="attendance-report-close" type="button" data-att-report-close aria-label="Close attendance report"><i class="fas fa-xmark" aria-hidden="true"></i></button></header><div class="attendance-report-summary" data-att-report-summary></div><div class="attendance-report-legend"><span><i class="present"></i>Present</span><span><i class="absent"></i>Absent</span><span><i class="sick"></i>Sick</span><span><i class="late"></i>Late coming</span><span><i class="early-leaving"></i>Early leaving</span><span><i class="excused"></i>Excused</span><span><i class="unmarked"></i>Not marked</span></div><div class="attendance-report-month-nav"><button type="button" data-att-report-prev aria-label="Previous month"><i class="fas fa-chevron-left" aria-hidden="true"></i><span>Previous</span></button><strong data-att-report-month-label></strong><button type="button" data-att-report-next aria-label="Next month"><span>Next</span><i class="fas fa-chevron-right" aria-hidden="true"></i></button></div><div class="attendance-report-calendar-grid" data-att-report-calendar></div><section class="attendance-report-day-detail" data-att-report-day-detail hidden aria-live="polite"></section><p class="attendance-report-note">Days without a saved attendance record are marked Not marked.</p><footer class="attendance-report-actions"><button type="button" class="attendance-action attendance-view" data-att-report-download title="Download the selected month or year as a CSV report"><i class="fas fa-download" aria-hidden="true"></i> Download report</button><button type="button" class="attendance-action attendance-edit" data-att-report-edit aria-label="Edit the record used to open this report">Edit</button><button type="button" class="attendance-action attendance-delete" data-att-report-delete aria-label="Delete the record used to open this report">Delete</button></footer></section>`;
-    reportOverlay.querySelector('[data-att-report-day-detail]').insertAdjacentHTML('afterend',`<section class="attendance-report-details" data-att-report-details aria-labelledby="attendanceReportDetailsTitle" hidden><h3 id="attendanceReportDetailsTitle">Attendance details</h3><div class="attendance-report-details-wrap"><table><thead><tr><th>Date</th><th>Status</th><th>Class / department</th><th>Section</th><th>Period</th><th>Subject</th><th>Officer</th><th>Time in</th><th>Time out</th><th>Remarks</th></tr></thead><tbody data-att-report-records></tbody></table></div><p data-att-report-record-count></p></section>`);
+    reportOverlay.querySelector('[data-att-report-day-detail]').insertAdjacentHTML('afterend',`<section class="attendance-report-details" data-att-report-details aria-labelledby="attendanceReportDetailsTitle" hidden>
+        <div class="attendance-report-document-tools" role="group" aria-label="Attendance report actions">
+            <div class="attendance-report-document-navigation">
+                <button type="button" class="attendance-action attendance-edit" data-att-report-close-screen aria-label="Close attendance report"><i class="fas fa-xmark" aria-hidden="true"></i> <span>Close</span></button>
+            </div>
+            <div class="attendance-report-document-output-actions">
+                <button type="button" class="attendance-action attendance-view" data-att-report-print><i class="fas fa-print" aria-hidden="true"></i> Print</button>
+                <button type="button" class="attendance-action attendance-edit" data-att-report-save><i class="fas fa-file-arrow-down" aria-hidden="true"></i> Save PDF</button>
+                <button type="button" class="attendance-action attendance-view" data-att-report-share><i class="fas fa-share-nodes" aria-hidden="true"></i> Share</button>
+            </div>
+        </div>
+        <article class="attendance-report-document">
+            <header class="attendance-report-document-header">
+                <div class="attendance-report-document-brand">
+                    <div class="attendance-report-document-logo"><img data-att-report-school-logo alt="" hidden><span data-att-report-school-monogram></span></div>
+                    <div><p>OFFICIAL SCHOOL RECORD</p><h2 data-att-report-school-name></h2><small data-att-report-school-code></small></div>
+                </div>
+                <div class="attendance-report-document-mark"><span>STUDENT SERVICES</span><strong>ATTENDANCE</strong><small>CONFIDENTIAL STUDENT RECORD</small></div>
+            </header>
+            <div class="attendance-report-document-title">
+                <div><span>ACADEMIC RECORD</span><h3 id="attendanceReportDetailsTitle">Attendance Report</h3></div>
+                <div><strong data-att-report-period></strong><small>Generated <time data-att-report-generated></time></small></div>
+            </div>
+            <dl class="attendance-report-document-member">
+                <div><dt>Student / Member</dt><dd data-att-report-document-name></dd></div>
+                <div><dt>Member ID</dt><dd data-att-report-document-id></dd></div>
+                <div><dt>Member type</dt><dd data-att-report-document-type></dd></div>
+                <div><dt>Class / department</dt><dd data-att-report-document-class></dd></div>
+                <div><dt>Section</dt><dd data-att-report-document-section></dd></div>
+                <div><dt>Academic year</dt><dd data-att-report-document-academic-year></dd></div>
+            </dl>
+            <div class="attendance-report-document-summary" data-att-report-document-summary></div>
+            <div class="attendance-report-document-table-heading"><h4>Attendance register</h4><span data-att-report-record-count></span></div>
+            <div class="attendance-report-details-wrap"><table><thead><tr><th>Date</th><th>Status</th><th>Class / department</th><th>Section</th><th>Period</th><th>Subject</th><th>Officer</th><th>Time in</th><th>Time out</th><th>Remarks</th></tr></thead><tbody data-att-report-records></tbody></table></div>
+            <footer class="attendance-report-document-footer">
+                <div class="attendance-report-signatories">
+                    <div class="attendance-report-signature"><span class="attendance-report-signature-line"></span><strong data-att-report-officer-name></strong><small>Class Teacher / Attendance Officer</small></div>
+                    <div class="attendance-report-signature"><span class="attendance-report-signature-line"></span><strong data-att-report-principal-name></strong><small>Principal / Headteacher</small></div>
+                    <div class="attendance-report-stamp" aria-label="Space for the school's official stamp"><span></span><small>OFFICIAL SCHOOL STAMP</small></div>
+                </div>
+                <p>Generated from the school attendance register. Signatures and stamp should be completed by authorized school staff.</p>
+            </footer>
+        </article>
+    </section>`);
     const reportViewButton=document.createElement('button');
     reportViewButton.type='button';
     reportViewButton.className='attendance-action attendance-view';
@@ -138,6 +195,11 @@ function createAttendanceModule(category) {
     const reportDetails=reportOverlay.querySelector('[data-att-report-details]');
     const reportDetailRecords=reportOverlay.querySelector('[data-att-report-records]');
     const reportDetailCount=reportOverlay.querySelector('[data-att-report-record-count]');
+    const reportDocumentSummary=reportOverlay.querySelector('[data-att-report-document-summary]');
+    const reportSchoolLogoImage=reportOverlay.querySelector('[data-att-report-school-logo]');
+    const reportSchoolMonogram=reportOverlay.querySelector('[data-att-report-school-monogram]');
+    const reportDocumentSchoolName=reportOverlay.querySelector('[data-att-report-school-name]');
+    const reportDocumentSchoolCode=reportOverlay.querySelector('[data-att-report-school-code]');
     const reportMonthLabel=reportOverlay.querySelector('[data-att-report-month-label]');
     const reportDayDetail=reportOverlay.querySelector('[data-att-report-day-detail]');
     let reportMember=null;
@@ -146,6 +208,19 @@ function createAttendanceModule(category) {
     let reportReturnFocus=null;
     let selectedReportMonth=new Date().getMonth();
     let selectedReportDate='';
+    reportDocumentSchoolName.textContent=reportSchoolName;
+    reportDocumentSchoolCode.textContent=schoolProfile.id?`School ID ${schoolProfile.id}`:'';
+    reportSchoolMonogram.textContent=reportSchoolName.split(/\s+/).slice(0,2).map(word=>word[0]||'').join('').toUpperCase();
+    if(reportSchoolLogo){
+        reportSchoolLogoImage.addEventListener('error',()=>{
+            reportSchoolLogoImage.hidden=true;
+            reportSchoolMonogram.hidden=false;
+            console.warn('The school logo could not be loaded for the attendance report.');
+        });
+        reportSchoolLogoImage.src=reportSchoolLogo;
+        reportSchoolLogoImage.hidden=false;
+        reportSchoolMonogram.hidden=true;
+    }
     const reportMonthNames=Array.from({length:12},(_,month)=>new Date(2000,month,1).toLocaleDateString(undefined,{month:'long'}));
     reportMonthNames.forEach((name,month)=>reportMonthFilter.add(new Option(name,String(month))));
     let registerPage = 0;
@@ -175,6 +250,7 @@ function createAttendanceModule(category) {
             class: record.className || record.class || record.grade || record.department
                 || (type === 'Teachers' ? 'Teaching Staff' : type === 'Staff' ? 'Support Staff' : ''),
             section: record.section || record.sectionName || 'General',
+            designation: record.designation || record.jobTitle || record.position || '',
             photo: record.photo || record.photoURL || record.photoUrl || record.profilePhoto || record.imageUrl || ''
         };
     };
@@ -384,13 +460,11 @@ function createAttendanceModule(category) {
     const updateStats = () => {
         const current = visibleAttendanceRecords().filter(record => record.date === today());
         const count = status => current.filter(record => record.status === status).length;
-        const total = current.length;
         const stats = {
             people: members.length,
             present: count('Present'),
             absent: count('Absent'),
-            late: count('Late'),
-            rate: total ? `${Math.round((count('Present') + count('Late') + count('Early Leaving') + count('Sick') + count('Excused')) / total * 100)}%` : '0%'
+            late: count('Late')
         };
         Object.entries(stats).forEach(([name, value]) => {
             sec.querySelector(`[data-att-stat="${name}"]`).textContent = value;
@@ -487,21 +561,44 @@ function createAttendanceModule(category) {
                 .some(identifier=>identifiers.has(String(identifier)))
         );
     };
-    const renderAttendanceReportDetails=()=>{
-        if(!reportMember)return;
+    const reportRecordsForCurrentSelection=()=>{
+        if(!reportMember)return[];
         const year=reportYearSelect.value;
         const month=reportMonthFilter.value;
-        const reportRecords=recordsForReportMember(reportMember)
+        return recordsForReportMember(reportMember)
             .filter(record=>String(record.date||'').startsWith(`${year}-`)
                 &&(month===''||Number(String(record.date).slice(5,7))===Number(month)+1))
             .sort((left,right)=>String(right.date||'').localeCompare(String(left.date||'')));
+    };
+    const renderAttendanceReportDetails=()=>{
+        if(!reportMember)return;
+        const reportRecords=reportRecordsForCurrentSelection();
         reportDetailRecords.innerHTML=reportRecords.length?reportRecords.map(record=>{
             const detailStatus=record.status
                 ?`<span class="attendance-badge ${statusClass(record.status)}">${escape(attendanceStatusLabel(record.status))}</span>`
                 :'<span class="attendance-badge attendance-empty-status">Not marked</span>';
-            return `<tr><td>${formatDate(record.date)}</td><td>${detailStatus}</td><td>${escape(record.classDepartment||'—')}</td><td>${escape(record.section||'—')}</td><td>${escape(record.period||'—')}</td><td>${escape(record.subject||'—')}</td><td>${escape(record.teacher||'—')}</td><td>${escape(formatAttendanceTime(record.checkInAt)||'—')}</td><td>${escape(formatAttendanceTime(record.checkOutAt)||'—')}</td><td>${escape(record.remarks||'—')}</td></tr>`;
+            return `<tr><td data-label="Date">${formatDate(record.date)}</td><td data-label="Status">${detailStatus}</td><td data-label="Class / department">${escape(record.classDepartment||'—')}</td><td data-label="Section">${escape(record.section||'—')}</td><td data-label="Period">${escape(record.period||'—')}</td><td data-label="Subject">${escape(record.subject||'—')}</td><td data-label="Officer">${escape(record.teacher||'—')}</td><td data-label="Time in">${escape(formatAttendanceTime(record.checkInAt)||'—')}</td><td data-label="Time out">${escape(formatAttendanceTime(record.checkOutAt)||'—')}</td><td data-label="Remarks">${escape(record.remarks||'—')}</td></tr>`;
         }).join(''):'<tr><td colspan="10" class="attendance-report-details-empty">No attendance records found for this period.</td></tr>';
         reportDetailCount.textContent=`${reportRecords.length} ${reportRecords.length===1?'record':'records'}`;
+        const selectedYear=reportYearSelect.value;
+        const selectedMonth=reportMonthFilter.value;
+        const period=selectedMonth===''?`January – December ${selectedYear}`:`${reportMonthNames[Number(selectedMonth)]} ${selectedYear}`;
+        const latestRecord=reportRecords[0];
+        const setDocumentText=(selector,value,fallback='—')=>{reportOverlay.querySelector(selector).textContent=value||fallback};
+        setDocumentText('[data-att-report-period]',period);
+        setDocumentText('[data-att-report-generated]',new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'}));
+        setDocumentText('[data-att-report-document-name]',reportMember.name);
+        setDocumentText('[data-att-report-document-id]',reportMember.displayId);
+        setDocumentText('[data-att-report-document-type]',reportMember.type);
+        setDocumentText('[data-att-report-document-class]',latestRecord?.classDepartment||reportMember.class);
+        setDocumentText('[data-att-report-document-section]',latestRecord?.section||reportMember.section);
+        setDocumentText('[data-att-report-document-academic-year]',latestRecord?.academicYear||'—');
+        setDocumentText('[data-att-report-officer-name]',reportRecords.find(record=>record.teacher)?.teacher,'');
+        const principal=schoolProfile.principalName||schoolProfile.headTeacherName||schoolProfile.principal
+            ||allRosterMembers.find(member=>/principal|head\s*teacher|head\s*master|head of school/i.test(member.designation)
+                &&!/vice|assistant|deputy/i.test(member.designation))?.name;
+        setDocumentText('[data-att-report-principal-name]',principal,'');
+        reportDocumentSummary.innerHTML=`<div><span>Recorded days</span><strong>${reportRecords.length}</strong></div>${attendanceStatuses.map(status=>`<div class="status-${attendanceStatusKey(status)}"><span>${escape(attendanceStatusLabel(status))}</span><strong>${reportRecords.filter(record=>record.status===status).length}</strong></div>`).join('')}`;
     };
     const renderAttendanceReport=()=>{
         if(!reportMember)return;
@@ -571,6 +668,7 @@ function createAttendanceModule(category) {
         reportMember=member;
         reportRecordIndex=records.indexOf(record);
         showingAttendanceReportDetails=false;
+        reportOverlay.classList.remove('is-report-details-open');
         reportDetails.hidden=true;
         reportViewButton.innerHTML='<i class="fas fa-eye" aria-hidden="true"></i> View report';
         reportViewButton.setAttribute('aria-label','View attendance report');
@@ -604,10 +702,12 @@ function createAttendanceModule(category) {
         reportOverlay.querySelector('[data-att-report-close]').focus();
     };
     reportOverlay.querySelector('[data-att-report-close]').addEventListener('click',closeAttendanceReport);
-    reportViewButton.addEventListener('click',()=>{
+    const reportCloseScreenButton=reportOverlay.querySelector('[data-att-report-close-screen]');
+    const setAttendanceReportDetailsVisible=showDetails=>{
         const behavior=window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
         const dialog=reportOverlay.querySelector('.attendance-report-dialog');
-        showingAttendanceReportDetails=!showingAttendanceReportDetails;
+        showingAttendanceReportDetails=showDetails;
+        reportOverlay.classList.toggle('is-report-details-open',showDetails);
         reportDetails.hidden=!showingAttendanceReportDetails;
         reportViewButton.setAttribute('aria-expanded',String(showingAttendanceReportDetails));
         if(showingAttendanceReportDetails){
@@ -621,6 +721,68 @@ function createAttendanceModule(category) {
         const target=showingAttendanceReportDetails?reportDetails:reportCalendar;
         const top=dialog.scrollTop+target.getBoundingClientRect().top-dialog.getBoundingClientRect().top-12;
         dialog.scrollTo({top:Math.max(0,top),behavior});
+        if(showingAttendanceReportDetails&&window.matchMedia('(max-width:700px)').matches)reportCloseScreenButton.focus({preventScroll:true});
+        else if(!showingAttendanceReportDetails)reportViewButton.focus({preventScroll:true});
+    };
+    reportViewButton.addEventListener('click',()=>setAttendanceReportDetailsVisible(!showingAttendanceReportDetails));
+    reportCloseScreenButton.addEventListener('click',closeAttendanceReport);
+    const printAttendanceReport=savePdf=>{
+        const period=reportMonthFilter.value===''?reportYearSelect.value:`${reportYearSelect.value}-${String(Number(reportMonthFilter.value)+1).padStart(2,'0')}`;
+        const memberId=String(reportMember?.displayId||'member').replace(/[^\w-]+/g,'-');
+        const originalTitle=document.title;
+        const restorePrintState=()=>{document.title=originalTitle;document.body.classList.remove('attendance-report-printing')};
+        document.title=`attendance-report-${memberId}-${period}`;
+        document.body.classList.add('attendance-report-printing');
+        window.addEventListener('afterprint',restorePrintState,{once:true});
+        if(savePdf)toast('Choose “Save as PDF” in the print dialog to save this report.');
+        try{
+            window.print();
+        }catch(error){
+            restorePrintState();
+            console.error('The attendance report could not be printed.',error);
+            toast('The print dialog could not be opened.');
+        }
+    };
+    reportOverlay.querySelector('[data-att-report-print]').addEventListener('click',()=>printAttendanceReport(false));
+    reportOverlay.querySelector('[data-att-report-save]').addEventListener('click',()=>printAttendanceReport(true));
+    reportOverlay.querySelector('[data-att-report-share]').addEventListener('click',async()=>{
+        const reportRecords=reportRecordsForCurrentSelection();
+        const year=reportYearSelect.value;
+        const month=reportMonthFilter.value;
+        const period=month===''?`January – December ${year}`:`${reportMonthNames[Number(month)]} ${year}`;
+        const statusSummary=attendanceStatuses.map(status=>`${attendanceStatusLabel(status)}: ${reportRecords.filter(record=>record.status===status).length}`).join(' · ');
+        const reportText=[
+            reportSchoolName,
+            'Student Attendance Report',
+            `Student: ${reportMember?.name||'—'} · ID: ${reportMember?.displayId||'—'}`,
+            `Class: ${reportRecords[0]?.classDepartment||reportMember?.class||'—'} · Section: ${reportRecords[0]?.section||reportMember?.section||'—'}`,
+            `Period: ${period}`,
+            `Recorded days: ${reportRecords.length}`,
+            statusSummary,
+            '',
+            ...reportRecords.map(record=>`${formatDate(record.date)} — ${attendanceStatusLabel(record.status)||'Not marked'}${record.checkInAt?` · In ${formatAttendanceTime(record.checkInAt)}`:''}${record.checkOutAt?` · Out ${formatAttendanceTime(record.checkOutAt)}`:''}`)
+        ].join('\n');
+        if(navigator.share){
+            try{
+                await navigator.share({title:`${reportSchoolName} Attendance Report`,text:reportText});
+                toast('Attendance report shared.');
+                return;
+            }catch(error){
+                if(error.name==='AbortError')return;
+                console.error('The attendance report could not be shared using the system share sheet.',error);
+            }
+        }
+        if(navigator.clipboard?.writeText){
+            try{
+                await navigator.clipboard.writeText(reportText);
+                toast('Attendance report copied. You can paste it into a message.');
+            }catch(error){
+                console.error('The attendance report could not be copied for sharing.',error);
+                toast('Unable to share or copy the report. Try Print or Save PDF.');
+            }
+            return;
+        }
+        toast('Sharing is unavailable in this browser. Try Print or Save PDF.');
     });
     reportOverlay.querySelector('[data-att-report-prev]').addEventListener('click',()=>{
         selectedReportMonth=Math.max(0,selectedReportMonth-1);
@@ -699,7 +861,7 @@ function createAttendanceModule(category) {
     reportOverlay.addEventListener('keydown',event=>{
         if(event.key==='Escape'){event.preventDefault();closeAttendanceReport();return}
         if(event.key!=='Tab')return;
-        const focusable=[...reportOverlay.querySelectorAll('button,select')].filter(element=>!element.disabled);
+        const focusable=[...reportOverlay.querySelectorAll('button,select')].filter(element=>!element.disabled&&element.getClientRects().length>0&&!element.closest('[hidden]'));
         const first=focusable[0];
         const last=focusable[focusable.length-1];
         if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
