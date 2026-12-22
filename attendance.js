@@ -19,7 +19,7 @@ function createAttendanceModule(category, schoolProfile = {}) {
     historySearchInput.placeholder='Search name, ID, class or section';
     historySearchInput.setAttribute('aria-label','Search attendance by name, ID, class, or section');
     const members = [];
-    const key='schoolAttendanceRecords';let records=JSON.parse(localStorage.getItem(key)||'[]');let state={};let editingIndex=-1;let hasUnsavedChanges=false;let loadedAttendanceDate='';const fields=()=>Object.fromEntries([...sec.querySelectorAll('[data-att-field]')].map(field=>[field.name,field.value]));const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));const today=()=>new Date().toISOString().slice(0,10);const toast=message=>{const el=sec.querySelector('[data-att-toast]');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2400)};const filteredMembers=()=>{if(editingIndex>=0){const member=rosterMemberForAttendance(records[editingIndex]);return member?[member]:[]}const type=fields().memberType;return type==='All Members'?members:members.filter(member=>member.type===type)};
+    const key='schoolAttendanceRecords';let records=JSON.parse(localStorage.getItem(key)||'[]');let state={};let editingIndex=-1;let hasUnsavedChanges=false;let loadedAttendanceDate='';const fields=()=>Object.fromEntries([...sec.querySelectorAll('[data-att-field]')].map(field=>[field.name,field.value]));const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));const today=()=>new Date().toISOString().slice(0,10);const toast=(message,centered=false)=>{const el=sec.querySelector('[data-att-toast]');el.textContent=message;el.classList.toggle('attendance-toast-centered',centered);el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show','attendance-toast-centered'),2400)};const filteredMembers=()=>{if(editingIndex>=0){const member=rosterMemberForAttendance(records[editingIndex]);return member?[member]:[]}const type=fields().memberType;return type==='All Members'?members:members.filter(member=>member.type===type)};
     const attendanceStatuses=['Present','Absent','Sick','Late','Early Leaving','Excused'];
     const attendanceStatusKey=status=>String(status||'').toLowerCase().replace(/\s+/g,'-');
     const attendanceStatusLabel=status=>status==='Late'?'Late coming':status;
@@ -123,6 +123,11 @@ function createAttendanceModule(category, schoolProfile = {}) {
     historyFilters.append(historyActiveFilters);
     const historyActions = document.createElement('div');
     historyActions.className = 'attendance-history-actions';
+    const historyQuickFilters = document.createElement('div');
+    historyQuickFilters.className = 'attendance-history-quick-filters';
+    historyQuickFilters.setAttribute('role', 'group');
+    historyQuickFilters.setAttribute('aria-label', 'Apply a status to selected attendance records');
+    historyQuickFilters.innerHTML = `<button type="button" class="attendance-quick-status status-sick" data-att-quick-status="Sick" aria-label="Mark selected records Sick">Sick</button><button type="button" class="attendance-quick-status status-early-leaving" data-att-quick-status="Early Leaving" aria-label="Mark selected records Early leaving">Early leaving</button><button type="button" class="attendance-quick-status status-present" data-att-quick-status="Present" aria-label="Mark selected records Present">Present</button><button type="button" class="attendance-quick-status status-absent" data-att-quick-status="Absent" aria-label="Mark selected records Absent">Absent</button><button type="button" class="attendance-quick-status status-late" data-att-quick-status="Late" aria-label="Mark selected records Late">Late</button>`;
     const historyControlRow = document.createElement('div');
     historyControlRow.className = 'attendance-history-control-row';
     const historyHeadingCount = document.createElement('span');
@@ -135,7 +140,19 @@ function createAttendanceModule(category, schoolProfile = {}) {
     if (printAttendanceButton) historyActions.append(printAttendanceButton);
     if (exportAttendanceButton) historyActions.append(exportAttendanceButton);
     historyControlRow.append(historyFilterToggle, historyActions);
-    historyToolbar?.append(historyControlRow, historyFilters);
+    if (historyToolbar) {
+        historyToolbar.insertBefore(historyQuickFilters, historySearchInput);
+        historyToolbar.append(historyControlRow, historyFilters);
+    }
+    historyQuickFilters.addEventListener('click', event => {
+        const button = event.target.closest('[data-att-quick-status]');
+        if (!button || button.disabled) return;
+        if (!selectedHistoryIndices.size) {
+            toast('Select at least one attendance record before applying a status.', true);
+            return;
+        }
+        void applyQuickAttendanceStatus(button.dataset.attQuickStatus);
+    });
     historyFilterToggle.addEventListener('click', () => {
         const isOpen = historyFilters.classList.toggle('is-open');
         historyFilterToggle.setAttribute('aria-expanded', String(isOpen));
@@ -147,8 +164,11 @@ function createAttendanceModule(category, schoolProfile = {}) {
     historyFilters.querySelector('[data-att-history-month]').value = today().slice(0, 7);
     let historyPage = 0;
     let historyPageSize = 25;
+    const selectedHistoryIndices = new Set();
     const register = document.createElement('section');
     register.className = 'attendance-panel attendance-register';
+    register.id = 'monthlyAttendanceRegister';
+    register.hidden = true;
     register.innerHTML = `<div class="attendance-register-heading"><div><h3>Monthly Register</h3><p>View and update attendance one month at a time.</p></div><strong data-att-register-count></strong></div><div class="attendance-register-filters"><label>Month<input type="month" data-att-register-month></label><label>Member type<select data-att-register-type><option value="">All types</option><option>Students</option><option>Teachers</option><option>Staff</option></select></label><label>Class / department<select data-att-register-class><option value="">All classes</option></select></label><label>Section<select data-att-register-section><option value="">All sections</option></select></label><label>Status<select data-att-register-status><option value="">All statuses</option><option>Present</option><option>Absent</option><option>Late</option><option>Excused</option></select></label><label>Find member<input type="search" placeholder="Name or member ID" data-att-register-search></label></div><div class="attendance-register-wrap"><table><thead data-att-register-head></thead><tbody data-att-register-table></tbody></table></div><p class="attendance-register-legend"><span class="present">P Present</span><span class="absent">A Absent</span><span class="late">L Late</span><span class="excused">E Excused</span><span>— Not marked</span></p>`;
     ['Sick','Early Leaving'].forEach(status=>register.querySelector('[data-att-register-status]').add(new Option(attendanceStatusLabel(status),status)));
     register.querySelector('.attendance-register-legend').insertAdjacentHTML('afterbegin','<span class="sick">S Sick</span><span class="early-leaving">EL Early leaving</span>');
@@ -159,7 +179,22 @@ function createAttendanceModule(category, schoolProfile = {}) {
     registerPagination.className = 'attendance-register-pagination';
     registerPagination.innerHTML = `<span data-att-register-page-count></span><label>Rows per page <select data-att-register-page-size aria-label="Monthly register rows per page"><option>10</option><option selected>25</option><option>50</option><option>100</option></select></label><div><button type="button" class="attendance-btn attendance-btn-light" data-att-register-prev aria-label="Previous page" title="Previous page"><i class="fas fa-chevron-left" aria-hidden="true"></i></button><span data-att-register-page></span><button type="button" class="attendance-btn attendance-btn-light" data-att-register-next aria-label="Next page" title="Next page"><i class="fas fa-chevron-right" aria-hidden="true"></i></button></div>`;
     register.querySelector('.attendance-register-wrap')?.after(registerPagination);
-    sec.querySelector('.attendance-stats')?.after(register);
+    const registerToggleWrap = document.createElement('div');
+    registerToggleWrap.className = 'attendance-register-toggle-wrap';
+    const registerToggleButton = document.createElement('button');
+    registerToggleButton.type = 'button';
+    registerToggleButton.className = 'attendance-btn attendance-btn-light';
+    registerToggleButton.setAttribute('aria-controls', register.id);
+    registerToggleButton.setAttribute('aria-expanded', 'false');
+    registerToggleButton.innerHTML = '<i class="fas fa-chevron-down" aria-hidden="true"></i> Show Monthly Register';
+    registerToggleWrap.append(registerToggleButton);
+    registerToggleButton.addEventListener('click', () => {
+        register.hidden = !register.hidden;
+        const isExpanded = !register.hidden;
+        registerToggleButton.setAttribute('aria-expanded', String(isExpanded));
+        registerToggleButton.innerHTML = `<i class="fas fa-chevron-${isExpanded ? 'up' : 'down'}" aria-hidden="true"></i> ${isExpanded ? 'Hide' : 'Show'} Monthly Register`;
+    });
+    sec.querySelector('.attendance-stats')?.after(registerToggleWrap, register);
     const reportOverlay=document.createElement('div');
     reportOverlay.className='attendance-report-overlay';
     reportOverlay.hidden=true;
@@ -951,7 +986,18 @@ function createAttendanceModule(category, schoolProfile = {}) {
         historyPage = 0;
         render();
     });
+    let isApplyingQuickStatus=false;
+    const updateQuickStatusButtons=()=>{
+        historyQuickFilters.querySelectorAll('[data-att-quick-status]').forEach(button=>{
+            button.disabled=isApplyingQuickStatus;
+            button.classList.toggle('is-selection-empty',selectedHistoryIndices.size===0);
+        });
+        sec.querySelectorAll('[data-att-history-select]').forEach(checkbox=>{
+            checkbox.disabled=isApplyingQuickStatus;
+        });
+    };
     const render = () => {
+        selectedHistoryIndices.clear();
         const filtered = filteredHistoryRecords();
         updateHistoryActiveFilters();
         const pageCount = Math.max(1, Math.ceil(filtered.length / historyPageSize));
@@ -971,6 +1017,21 @@ function createAttendanceModule(category, schoolProfile = {}) {
                 .filter(Boolean).join(' · ');
             return `<tr class="attendance-history-row"><td data-label="#"><span class="attendance-history-index">${historyPage * historyPageSize + row + 1}</span></td><td data-label="Member"><button type="button" class="attendance-person attendance-history-toggle" data-attendance-report="${index}" aria-label="Open attendance report for ${escape(record.memberName)}, ${formatDate(record.date)}, ${escape(attendanceStatusLabel(record.status) || 'Not marked')}, ID ${escape(displayId)}, ${escape(mobileContext)}">${photo}<span class="attendance-history-identity"><span class="attendance-history-mobile-summary"><time datetime="${escape(record.date)}"><i class="fas fa-calendar-day" aria-hidden="true"></i>${formatDate(record.date)}</time>${mobileStatus}</span><span class="attendance-history-name-row"><strong>${escape(record.memberName)}</strong><small class="attendance-history-mobile-id">ID ${escape(displayId)}</small></span><small class="attendance-history-mobile-context">${escape(mobileContext)}</small></span></button></td><td class="attendance-record-detail attendance-record-id" data-label="Member ID">${escape(displayId)}</td><td class="attendance-record-detail" data-label="Type">${escape(record.memberType)}</td><td class="attendance-record-detail" data-label="Date">${formatDate(record.date)}</td><td class="attendance-record-detail" data-label="Time in">${escape(formatAttendanceTime(record.checkInAt) || '—')}</td><td class="attendance-record-detail" data-label="Time out">${escape(formatAttendanceTime(record.checkOutAt) || '—')}</td><td class="attendance-record-detail" data-label="Class / Department">${escape(record.classDepartment)}</td><td class="attendance-record-detail" data-label="Section">${escape(record.section)}</td><td class="attendance-record-detail" data-label="Subject">${escape(record.subject)}</td><td class="attendance-record-detail" data-label="Officer">${escape(record.teacher)}</td><td class="attendance-record-detail" data-label="Status"><span class="attendance-badge ${statusClass(record.status)}">${escape(attendanceStatusLabel(record.status))}</span></td><td class="attendance-record-detail" data-label="Remarks">${escape(record.remarks || '—')}</td><td class="attendance-record-detail" data-label="Actions"><div class="attendance-row-actions"><button class="attendance-action attendance-view" data-action="view" data-index="${index}">View</button><button class="attendance-action attendance-edit" data-action="edit" data-index="${index}">Edit</button><button class="attendance-action attendance-delete" data-action="delete" data-index="${index}">Delete</button></div></td></tr>`;
         }).join('');
+        sec.querySelectorAll('.attendance-history-row').forEach(row=>{
+            const memberButton=row.querySelector('[data-attendance-report]');
+            const record=records[Number(memberButton?.dataset.attendanceReport)];
+            if(!memberButton||!record)return;
+            const checkbox=document.createElement('input');
+            checkbox.type='checkbox';
+            checkbox.className='attendance-history-row-select';
+            checkbox.dataset.attHistorySelect=memberButton.dataset.attendanceReport;
+            checkbox.setAttribute('aria-label',`Select attendance record for ${record.memberName} on ${formatDate(record.date)}`);
+            const memberContent=document.createElement('div');
+            memberContent.className='attendance-history-member-content';
+            memberButton.before(memberContent);
+            memberContent.append(checkbox,memberButton);
+        });
+        updateQuickStatusButtons();
         sec.querySelectorAll('[data-action="view"]').forEach(button=>{button.textContent='View report'});
         sec.querySelector('[data-att-empty]').style.display = filtered.length ? 'none' : 'block';
         historyPagination.querySelector('[data-att-history-count]').textContent = `${filtered.length} records`;
@@ -979,6 +1040,37 @@ function createAttendanceModule(category, schoolProfile = {}) {
         historyPagination.querySelector('[data-att-history-prev]').disabled = historyPage === 0;
         historyPagination.querySelector('[data-att-history-next]').disabled = historyPage >= pageCount - 1;
         updateStats();
+    };
+    const applyQuickAttendanceStatus=async status=>{
+        const selectedIndices=[...selectedHistoryIndices].filter(index=>Number.isInteger(index)&&records[index]);
+        if(!selectedIndices.length)return;
+        const selectedIndexSet=new Set(selectedIndices);
+        const updatedRecords=records.map((record,index)=>selectedIndexSet.has(index)?{...record,status}:record);
+        const updatedSelection=selectedIndices.map(index=>updatedRecords[index]);
+        isApplyingQuickStatus=true;
+        updateQuickStatusButtons();
+        try{
+            const api=window.schoolPortalData;
+            if(api?.getIdentity?.()){
+                if(typeof api.saveRecord!=='function')throw new Error('Cloud attendance saving is unavailable.');
+                if(updatedSelection.some(record=>!record.id))throw new Error('A selected attendance record is missing its record ID.');
+                await Promise.all(updatedSelection.map(record=>api.saveRecord('attendance',record.id,record)));
+                void api.sync?.();
+            }else{
+                localStorage.setItem(key,JSON.stringify(updatedRecords));
+            }
+            records=updatedRecords;
+            selectedHistoryIndices.clear();
+            render();
+            renderRegister();
+            toast(`${attendanceStatusLabel(status)} applied to ${updatedSelection.length} selected record${updatedSelection.length===1?'':'s'}.`);
+        }catch(error){
+            console.error('Selected attendance records could not be updated.',error);
+            toast(error.message||'Selected attendance records could not be updated. Check your access and try again.');
+        }finally{
+            isApplyingQuickStatus=false;
+            updateQuickStatusButtons();
+        }
     };
     const open = () => {
         sec.querySelector('[data-att-editor]').classList.add('is-open');
@@ -1244,7 +1336,20 @@ function createAttendanceModule(category, schoolProfile = {}) {
         }
     });
     sec.querySelector('[data-att-search]').addEventListener('input',render);sec.querySelector('[data-att-status]').addEventListener('change',render);sec.querySelector('[data-att-print]').addEventListener('click',()=>window.print());sec.querySelector('[data-att-export]').addEventListener('click',()=>{if(!records.length)return toast('No attendance records available.');const rows=[['Member ID','Member Name','Member Type','Date','Academic Year','Period','Class / Department','Section','Subject','Officer','Status','Check In','Check Out','Remarks'],...records.map(record=>[record.memberDisplayId || record.memberId,record.memberName,record.memberType,record.date,record.academicYear,record.period,record.classDepartment,record.section,record.subject,record.teacher,record.status,record.checkInAt || '',record.checkOutAt || '',record.remarks])];const csv=rows.map(row=>row.map(value=>`"${String(value??'').replace(/"/g,'""')}"`).join(',')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const link=document.createElement('a');link.href=url;link.download='school-attendance-records.csv';link.click();URL.revokeObjectURL(url);toast('Attendance exported successfully.')});
-    sec.querySelector('[data-att-table]').addEventListener('click', async event => {
+    const attendanceHistoryTable=sec.querySelector('[data-att-table]');
+    attendanceHistoryTable.addEventListener('change',event=>{
+        const checkbox=event.target.closest('[data-att-history-select]');
+        if(!checkbox)return;
+        const index=Number(checkbox.dataset.attHistorySelect);
+        if(!Number.isInteger(index)||!records[index]){
+            checkbox.checked=false;
+            return;
+        }
+        if(checkbox.checked)selectedHistoryIndices.add(index);
+        else selectedHistoryIndices.delete(index);
+        updateQuickStatusButtons();
+    });
+    attendanceHistoryTable.addEventListener('click', async event => {
         const reportTrigger=event.target.closest('[data-attendance-report]');
         if(reportTrigger){
             const record=records[Number(reportTrigger.dataset.attendanceReport)];
