@@ -5290,7 +5290,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (session?.user) renderMobileRoleNav(session.user);
     }
 
-    window.openSchoolPortalQrAttendanceScanner = () => {
+    let attendanceScannerReturnContext = null;
+    window.openSchoolPortalQrAttendanceScanner = (returnSectionId = '') => {
+        const returnSection = document.getElementById(returnSectionId)
+            || document.querySelector('.main > section:not(.hidden)');
+        attendanceScannerReturnContext = returnSection && returnSection.id !== 'idCardsModule'
+            ? {
+                sectionId: returnSection.id,
+                breadcrumbItems: [...document.querySelectorAll('#breadcrumb > span')].map(item => item.textContent),
+                scrollY: window.scrollY
+            }
+            : null;
         const idCardsLink = Array.from(document.querySelectorAll('.nav-links a'))
             .find(link => (link.querySelector('span')?.innerText.trim() || link.innerText.trim()) === 'ID Cards');
         if (idCardsLink) {
@@ -5306,6 +5316,14 @@ document.addEventListener('DOMContentLoaded', () => {
             updateBreadcrumb(['Academic Department', 'ID Cards']);
         }
         document.querySelector('#idCardsModule [data-idc-open-scanner]')?.click();
+    };
+    window.returnFromSchoolPortalQrAttendanceScanner = () => {
+        const returnContext = attendanceScannerReturnContext;
+        attendanceScannerReturnContext = null;
+        if (!returnContext || !document.getElementById(returnContext.sectionId)) return;
+        showSection(returnContext.sectionId);
+        updateBreadcrumb(returnContext.breadcrumbItems);
+        window.scrollTo(0, returnContext.scrollY);
     };
 
     function showParentPortalHome({ persist = true, preview = false } = {}) {

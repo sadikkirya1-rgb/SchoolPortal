@@ -1469,7 +1469,7 @@ function createAttendanceModule(category, schoolProfile = {}) {
             toast('The QR and face attendance scanner is unavailable. Reload the portal and try again.');
             return;
         }
-        window.openSchoolPortalQrAttendanceScanner();
+        window.openSchoolPortalQrAttendanceScanner('attendanceModule');
     });
     sec.querySelector('[data-att-close]').addEventListener('click', () => {
         if(hasUnsavedChanges&&!confirm('Discard unsaved attendance changes and close?'))return;

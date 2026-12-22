@@ -239,6 +239,7 @@ function createIDCardsModule(category) {
         if (scannerNav) scannerNav.querySelector('[data-mobile-scanner-toggle]')?.setAttribute('hidden', '');
         scannerNav?.querySelectorAll('[data-mobile-camera-control]').forEach(button => button.setAttribute('hidden', ''));
         idRecordsPanel?.classList.remove('hidden');
+        window.returnFromSchoolPortalQrAttendanceScanner?.();
     });
 
     const defaultLogo = '';
