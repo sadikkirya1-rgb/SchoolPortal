@@ -28,6 +28,10 @@
 }
 
 .fees-student-cards{display:none}
+.main > section.module.fees-module .fees-stat{position:relative;display:grid;min-height:58px;grid-template-columns:minmax(0,1fr) 34px;grid-template-areas:"title icon" "value value";align-content:start;align-items:center;column-gap:9px;row-gap:15px;padding:6px 10px;border:1px solid var(--fee-border);border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(15,23,42,.05)}
+.main > section.module.fees-module .fees-stat .fees-stat-icon{position:absolute;top:2px;right:12px;width:34px;height:34px;flex:0 0 34px;border-radius:9px;transform:none}
+.fees-stat>span{grid-area:title;min-width:0;margin:0;color:var(--fee-dark);font-size:clamp(11px,3.6vw,13px);font-weight:750;white-space:nowrap}
+.fees-stat>strong{grid-area:value;min-width:0;font-size:clamp(10px,1.5vw,18px);white-space:nowrap}
 @media(max-width:768px){
     .fees-table-wrap{overflow:visible}
     .fees-table{display:none!important}
