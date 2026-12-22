@@ -1247,3 +1247,52 @@ body.dark-mode,
         display: none !important;
     }
 }
+
+.main .dashboard-shell :is(.stats-strip > .stat-card, .dashboard-finance-kpis > .dashboard-kpi) {
+    overflow: hidden;
+    border-color: #dce5f2;
+    border-top: 3px solid var(--dashboard-card-accent, #6366f1);
+    background: linear-gradient(145deg, #fff 0%, #f8faff 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 4px 12px rgba(30,41,59,.08), 0 1px 2px rgba(30,41,59,.04);
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+
+.main .dashboard-shell .stats-strip > .stat-card:nth-child(2),
+.main .dashboard-shell .dashboard-finance-kpis > .dashboard-kpi:nth-child(2) {
+    --dashboard-card-accent: #0891b2;
+}
+
+.main .dashboard-shell .stats-strip > .stat-card:nth-child(3),
+.main .dashboard-shell .dashboard-finance-kpis > .dashboard-kpi:nth-child(3) {
+    --dashboard-card-accent: #059669;
+}
+
+.main .dashboard-shell .stats-strip > .stat-card:nth-child(4),
+.main .dashboard-shell .dashboard-finance-kpis > .dashboard-kpi:nth-child(4) {
+    --dashboard-card-accent: #d97706;
+}
+
+.main .dashboard-shell :is(.stats-strip > .stat-card, .dashboard-finance-kpis > .dashboard-kpi) .stat-icon {
+    box-shadow: inset 0 1px 2px rgba(255,255,255,.75), 0 3px 7px rgba(30,41,59,.14);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .main .dashboard-shell :is(.stats-strip > .stat-card, .dashboard-finance-kpis > .dashboard-kpi):hover {
+        transform: translateY(-2px);
+        border-color: color-mix(in srgb, var(--dashboard-card-accent) 42%, #dce5f2);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 11px 22px rgba(30,41,59,.13), 0 3px 7px rgba(30,41,59,.06);
+    }
+
+    .main .dashboard-shell :is(.stats-strip > .stat-card, .dashboard-finance-kpis > .dashboard-kpi):hover .stat-icon {
+        transform: translateY(-1px) scale(1.06);
+        box-shadow: inset 0 1px 2px rgba(255,255,255,.75), 0 5px 10px rgba(30,41,59,.2);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .main .dashboard-shell :is(.stats-strip > .stat-card, .dashboard-finance-kpis > .dashboard-kpi),
+    .main .dashboard-shell :is(.stats-strip > .stat-card, .dashboard-finance-kpis > .dashboard-kpi) .stat-icon {
+        transition: none;
+    }
+}
