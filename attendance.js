@@ -34,6 +34,7 @@ function createAttendanceModule(category, schoolProfile = {}) {
     const members = [];
     const key='schoolAttendanceRecords';let records=JSON.parse(localStorage.getItem(key)||'[]');let state={};let editingIndex=-1;let hasUnsavedChanges=false;let loadedAttendanceDate='';const fields=()=>Object.fromEntries([...sec.querySelectorAll('[data-att-field]')].map(field=>[field.name,field.value]));const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&gt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));const today=()=>{const date=new Date();return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`};const toast=(message,centered=false)=>{const el=sec.querySelector('[data-att-toast]');el.textContent=message;el.classList.toggle('attendance-toast-centered',centered);el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show','attendance-toast-centered'),2400)};const filteredMembers=()=>{if(editingIndex>=0){const member=rosterMemberForAttendance(records[editingIndex]);return member?[member]:[]}const type=fields().memberType;return type==='All Members'?members:members.filter(member=>member.type===type)};
     const attendanceStatuses=['Present','Absent','Sick','Late','Early Leaving','Excused'];
+    const attendanceStatusHasCheckIn=status=>['Present','Late','Early Leaving'].includes(status);
     const attendanceStatusKey=status=>String(status||'').toLowerCase().replace(/\s+/g,'-');
     const attendanceStatusLabel=status=>status==='Late'?'Late coming':status;
     const attendanceStatusMark=status=>({Present:'✓',Absent:'×',Sick:'S',Late:'◷','Early Leaving':'EL',Excused:'E'}[status]||'—');
@@ -116,7 +117,7 @@ function createAttendanceModule(category, schoolProfile = {}) {
     const historyFilters = document.createElement('div');
     historyFilters.className = 'attendance-history-filters';
     historyFilters.id = 'attendanceHistoryAdvancedFilters';
-    historyFilters.innerHTML = `<label>Month<input type="month" aria-label="Filter attendance by month" data-att-history-month></label><label>Member type<select aria-label="Filter attendance by member type" data-att-history-type><option value="">All types</option><option>Students</option><option>Teachers</option><option>Staff</option></select></label><label>Class / department<select aria-label="Filter attendance by class or department" data-att-history-class><option value="">All classes</option></select></label><label>Section<select aria-label="Filter attendance by section" data-att-history-section><option value="">All sections</option></select></label>`;
+    historyFilters.innerHTML = `<label>Member type<select aria-label="Filter attendance by member type" data-att-history-type><option value="">All types</option><option>Students</option><option>Teachers</option><option>Staff</option></select></label><label>Class / department<select aria-label="Filter attendance by class or department" data-att-history-class><option value="">All classes</option></select></label><label>Section<select aria-label="Filter attendance by section" data-att-history-section><option value="">All sections</option></select></label>`;
     const historyStatusSelect=sec.querySelector('[data-att-status]');
     [...historyStatusSelect.options].find(option=>option.value==='Late').textContent='Late coming';
     ['Sick','Early Leaving'].forEach(status=>historyStatusSelect.add(new Option(attendanceStatusLabel(status),status)));
@@ -139,13 +140,15 @@ function createAttendanceModule(category, schoolProfile = {}) {
     const historyQuickFilters = document.createElement('div');
     historyQuickFilters.className = 'attendance-history-quick-filters';
     historyQuickFilters.setAttribute('role', 'group');
-    historyQuickFilters.setAttribute('aria-label', 'Apply a status to selected attendance records');
+    historyQuickFilters.setAttribute('aria-label', 'Apply a status to selected attendance members');
     historyQuickFilters.innerHTML = `<button type="button" class="attendance-quick-status status-sick" data-att-quick-status="Sick" aria-label="Mark selected records Sick">Sick</button><button type="button" class="attendance-quick-status status-early-leaving" data-att-quick-status="Early Leaving" aria-label="Mark selected records Early leaving">Early leaving</button><button type="button" class="attendance-quick-status status-present" data-att-quick-status="Present" aria-label="Mark selected records Present">Present</button><button type="button" class="attendance-quick-status status-absent" data-att-quick-status="Absent" aria-label="Mark selected records Absent">Absent</button><button type="button" class="attendance-quick-status status-late" data-att-quick-status="Late" aria-label="Mark selected records Late">Late</button>`;
     const historyControlRow = document.createElement('div');
     historyControlRow.className = 'attendance-history-control-row';
     const historyHeadingCount = document.createElement('span');
     historyHeadingCount.className = 'attendance-history-heading-count';
     const historyHeading = historyRecordsSection?.querySelector('.attendance-record-title > div:last-child');
+    const historyTitle = historyHeading?.querySelector('h3');
+    if (historyTitle) historyTitle.textContent = "Today's Attendance Register";
     historyHeading?.querySelector('.attendance-subtitle')?.remove();
     historyHeading?.append(historyHeadingCount);
     const printAttendanceButton = historyToolbar?.querySelector('[data-att-print]');
@@ -265,12 +268,12 @@ function createAttendanceModule(category, schoolProfile = {}) {
     historyQuickFilters.addEventListener('click', event => {
         const button = event.target.closest('[data-att-quick-status]');
         if (!button || button.disabled) return;
-        if (!selectedHistoryIndices.size) {
-            toast('Select at least one attendance record before applying a status.', true);
+        if (!selectedAttendanceMemberKeys.size) {
+            toast('Select at least one member before applying a status.', true);
             return;
         }
         if (window.matchMedia('(max-width: 768px)').matches) {
-            openMobileQuickStatusCalendar(button.dataset.attQuickStatus, [...selectedHistoryIndices], button);
+            openMobileQuickStatusCalendar(button.dataset.attQuickStatus, [...selectedAttendanceMemberKeys], button);
             return;
         }
         void applyQuickAttendanceStatus(button.dataset.attQuickStatus);
@@ -281,12 +284,30 @@ function createAttendanceModule(category, schoolProfile = {}) {
     });
     const historyPagination = document.createElement('div');
     historyPagination.className = 'attendance-history-pagination';
-    historyPagination.innerHTML = `<span data-att-history-count></span><label>Rows per page <select data-att-history-page-size aria-label="Attendance history rows per page"><option>10</option><option selected>25</option><option>50</option><option>100</option></select></label><div><button type="button" class="attendance-btn attendance-btn-light" data-att-history-prev aria-label="Previous page" title="Previous page"><i class="fas fa-chevron-left" aria-hidden="true"></i></button><span data-att-history-page></span><button type="button" class="attendance-btn attendance-btn-light" data-att-history-next aria-label="Next page" title="Next page"><i class="fas fa-chevron-right" aria-hidden="true"></i></button></div>`;
-    historyTableWrap?.after(historyPagination);
-    historyFilters.querySelector('[data-att-history-month]').value = today().slice(0, 7);
+    historyPagination.innerHTML = `<span data-att-history-count></span><label>Rows per page <select data-att-history-page-size aria-label="Attendance register rows per page"><option>10</option><option selected>25</option><option>50</option><option>100</option></select></label><div><button type="button" class="attendance-btn attendance-btn-light" data-att-history-prev aria-label="Previous page" title="Previous page"><i class="fas fa-chevron-left" aria-hidden="true"></i></button><span data-att-history-page></span><button type="button" class="attendance-btn attendance-btn-light" data-att-history-next aria-label="Next page" title="Next page"><i class="fas fa-chevron-right" aria-hidden="true"></i></button></div>`;
+    const historyContent = document.createElement('div');
+    historyContent.className = 'attendance-history-content';
+    historyContent.id = 'attendanceHistoryContent';
+    if (historyTableWrap) {
+        historyTableWrap.before(historyContent);
+        historyContent.append(historyTableWrap, historyPagination);
+    }
+    const historyToggleButton = document.createElement('button');
+    historyToggleButton.type = 'button';
+    historyToggleButton.className = 'attendance-btn attendance-btn-light attendance-history-toggle';
+    historyToggleButton.setAttribute('aria-controls', historyContent.id);
+    historyToggleButton.setAttribute('aria-expanded', 'true');
+    historyToggleButton.innerHTML = '<i class="fas fa-chevron-up" aria-hidden="true"></i> Hide register';
+    historyRecordsSection?.querySelector('.attendance-record-title')?.append(historyToggleButton);
+    historyToggleButton.addEventListener('click', () => {
+        historyContent.hidden = !historyContent.hidden;
+        const isExpanded = !historyContent.hidden;
+        historyToggleButton.setAttribute('aria-expanded', String(isExpanded));
+        historyToggleButton.innerHTML = `<i class="fas fa-chevron-${isExpanded ? 'up' : 'down'}" aria-hidden="true"></i> ${isExpanded ? 'Hide' : 'Show'} register`;
+    });
     let historyPage = 0;
     let historyPageSize = 25;
-    const selectedHistoryIndices = new Set();
+    const selectedAttendanceMemberKeys = new Set();
     const register = document.createElement('section');
     register.className = 'attendance-panel attendance-register';
     register.id = 'monthlyAttendanceRegister';
@@ -440,12 +461,16 @@ function createAttendanceModule(category, schoolProfile = {}) {
             photo: record.photo || record.photoURL || record.photoUrl || record.profilePhoto || record.imageUrl || ''
         };
     };
-    const attendanceRecordForMember=(member,date=fields().date)=>records.find(record=>
-        record.date===date
-        && [record.memberId,record.studentId,record.memberDisplayId].filter(Boolean).map(String)
-            .some(identifier=>identifier===member.id||identifier===member.displayId)
-        && (!record.memberType||record.memberType===member.type)
-    );
+    const attendanceRecordForMember=(member,date=fields().date)=>{
+        const matches=records.filter(record=>
+            record.date===date
+            && [record.memberId,record.studentId,record.memberDisplayId].filter(Boolean).map(String)
+                .some(identifier=>identifier===member.id||identifier===member.displayId)
+            && (!record.memberType||record.memberType===member.type)
+        );
+        return matches.find(record=>record.checkInAt||record.checkOutAt||record.checkIn||record.checkOut||record.timeIn||record.timeOut)
+            ||matches[0];
+    };
     const initialAttendanceState=member=>{
         const record=attendanceRecordForMember(member);
         return {status:record?.status||'',note:record?.remarks||''};
@@ -456,6 +481,27 @@ function createAttendanceModule(category, schoolProfile = {}) {
         return allRosterMembers.find(member =>
             (identifiers.includes(member.id) || identifiers.includes(member.displayId))
             && (!record.memberType || member.type === record.memberType));
+    };
+    const attendanceMemberKey = member => JSON.stringify([member.type, member.id]);
+    const attendanceRegistryMembers = () => {
+        const registry = new Map(allRosterMembers.map(member => [attendanceMemberKey(member), member]));
+        records.forEach(record => {
+            const matchedMember = rosterMemberForAttendance(record);
+            if (rosterReady && !matchedMember) return;
+            const member = matchedMember || {
+                id: String(record.memberId || record.studentId || record.memberDisplayId || record.memberName || ''),
+                displayId: String(record.memberDisplayId || record.memberId || record.studentId || ''),
+                name: record.memberName || 'Attendance member',
+                type: record.memberType || 'Students',
+                class: record.classDepartment || '',
+                section: record.section || 'General',
+                photo: record.photo || ''
+            };
+            if (member.id && !registry.has(attendanceMemberKey(member))) {
+                registry.set(attendanceMemberKey(member), member);
+            }
+        });
+        return [...registry.values()];
     };
     const visibleAttendanceRecords = () => rosterReady
         ? records.filter(record => rosterMemberForAttendance(record))
@@ -736,9 +782,20 @@ function createAttendanceModule(category, schoolProfile = {}) {
     const formatDate = value => value
         ? new Date(`${value}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
         : '—';
-    const formatAttendanceTime = value => value
-        ? new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        : '';
+    const formatAttendanceTime = value => {
+        if (!value) return '';
+        if (typeof value === 'string' && /^\d{1,2}:\d{2}(?::\d{2})?$/.test(value)) return value.slice(0, 5);
+        const date = typeof value.toDate === 'function' ? value.toDate() : new Date(value);
+        return Number.isNaN(date.getTime())
+            ? ''
+            : date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    };
+    const attendanceCheckInTime = record => formatAttendanceTime(record?.checkInAt || record?.checkIn || record?.timeIn);
+    const attendanceCheckOutTime = record => formatAttendanceTime(record?.checkOutAt || record?.checkOut || record?.timeOut);
+    const attendanceRecordCheckInTime = record => attendanceCheckInTime(record)
+        || (record?.date === today() && attendanceStatusHasCheckIn(record.status)
+            ? formatAttendanceTime(record.createdAt)
+            : '');
     const recordsForReportMember=member=>{
         const identifiers=new Set([member.id,member.displayId].filter(Boolean).map(String));
         return records.filter(record=>
@@ -853,6 +910,10 @@ function createAttendanceModule(category, schoolProfile = {}) {
         };
         reportMember=member;
         reportRecordIndex=records.indexOf(record);
+        reportOverlay.querySelector('[data-att-report-edit]').hidden =
+            !sec.querySelector(`[data-action="edit"][data-index="${reportRecordIndex}"]`);
+        reportOverlay.querySelector('[data-att-report-delete]').hidden =
+            !sec.querySelector(`[data-action="delete"][data-index="${reportRecordIndex}"]`);
         showingAttendanceReportDetails=false;
         reportOverlay.classList.remove('is-report-details-open');
         reportDetails.hidden=true;
@@ -1114,38 +1175,30 @@ function createAttendanceModule(category, schoolProfile = {}) {
         if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
         else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
     });
-    const filteredHistoryRecords = () => {
+    const filteredHistoryMembers = () => {
         const query = sec.querySelector('[data-att-search]').value.trim().toLowerCase();
         const status = sec.querySelector('[data-att-status]').value;
-        const month = historyFilters.querySelector('[data-att-history-month]').value;
         const type = historyFilters.querySelector('[data-att-history-type]').value;
         const className = historyFilters.querySelector('[data-att-history-class]').value;
         const section = historyFilters.querySelector('[data-att-history-section]').value;
-        return records.map((record, index) => ({ record, index })).filter(({ record }) => {
-            const member = rosterMemberForAttendance(record);
-            if (rosterReady && !member) return false;
-            const displayId = member?.displayId || record.memberDisplayId || record.memberId || '';
-            const matchesQuery = `${record.memberName} ${displayId} ${record.memberType} ${record.classDepartment} ${record.section} ${record.subject} ${record.teacher}`
+        const currentDate = today();
+        return attendanceRegistryMembers().filter(member => {
+            const todayRecord = attendanceRecordForMember(member, currentDate);
+            const matchesQuery = `${member.name} ${member.displayId} ${member.id} ${member.type} ${member.class} ${member.section} ${todayRecord?.remarks || ''}`
                 .toLowerCase().includes(query);
             return matchesQuery
-                && (!status || record.status === status)
-                && (!month || String(record.date || '').startsWith(`${month}-`))
-                && (!type || record.memberType === type)
-                && (!className || record.classDepartment === className)
-                && (!section || record.section === section);
+                && (!status || todayRecord?.status === status)
+                && (!type || member.type === type)
+                && (!className || member.class === className)
+                && (!section || member.section === section);
         });
     };
     const updateHistoryActiveFilters = () => {
         const search = sec.querySelector('[data-att-search]').value.trim();
         const status = sec.querySelector('[data-att-status]').value;
-        const month = historyFilters.querySelector('[data-att-history-month]').value;
-        const monthLabel = month
-            ? new Date(`${month}-01T00:00:00`).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
-            : '';
         const filters = [
             ['search', search && `Search: ${search}`],
             ['status', status && `Status: ${attendanceStatusLabel(status)}`],
-            ['month', monthLabel && `Month: ${monthLabel}`],
             ['type', historyFilters.querySelector('[data-att-history-type]').value && `Type: ${historyFilters.querySelector('[data-att-history-type]').value}`],
             ['class', historyFilters.querySelector('[data-att-history-class]').value && `Class: ${historyFilters.querySelector('[data-att-history-class]').value}`],
             ['section', historyFilters.querySelector('[data-att-history-section]').value && `Section: ${historyFilters.querySelector('[data-att-history-section]').value}`]
@@ -1159,7 +1212,6 @@ function createAttendanceModule(category, schoolProfile = {}) {
         const selectors = {
             search: '[data-att-search]',
             status: '[data-att-status]',
-            month: '[data-att-history-month]',
             type: '[data-att-history-type]',
             class: '[data-att-history-class]',
             section: '[data-att-history-section]'
@@ -1173,114 +1225,92 @@ function createAttendanceModule(category, schoolProfile = {}) {
     const updateQuickStatusButtons=()=>{
         historyQuickFilters.querySelectorAll('[data-att-quick-status]').forEach(button=>{
             button.disabled=isApplyingQuickStatus;
-            button.classList.toggle('is-selection-empty',selectedHistoryIndices.size===0);
+            button.classList.toggle('is-selection-empty',selectedAttendanceMemberKeys.size===0);
         });
         sec.querySelectorAll('[data-att-history-select]').forEach(checkbox=>{
             checkbox.disabled=isApplyingQuickStatus;
         });
     };
     const render = () => {
-        selectedHistoryIndices.clear();
-        const filtered = filteredHistoryRecords();
+        selectedAttendanceMemberKeys.clear();
+        const filtered = filteredHistoryMembers();
         updateHistoryActiveFilters();
         const pageCount = Math.max(1, Math.ceil(filtered.length / historyPageSize));
         historyPage = Math.min(historyPage, pageCount - 1);
-        const pageRecords = filtered.slice(historyPage * historyPageSize, (historyPage + 1) * historyPageSize);
-        sec.querySelector('[data-att-table]').innerHTML = pageRecords.map(({ record, index }, row) => {
-            const member = rosterMemberForAttendance(record);
-            const displayId = member?.displayId || record.memberDisplayId || record.memberId || '—';
-            const initials = String(record.memberName || '').split(' ').map(part => part[0]).join('').slice(0, 2).toUpperCase();
+        const pageMembers = filtered.slice(historyPage * historyPageSize, (historyPage + 1) * historyPageSize);
+        const todayDate = today();
+        sec.querySelector('[data-att-table]').innerHTML = pageMembers.map((member, row) => {
+            const todayRecord = attendanceRecordForMember(member, todayDate);
+            const latestRecord = recordsForReportMember(member)
+                .sort((left, right) => String(right.date || '').localeCompare(String(left.date || '')))[0];
+            const recordIndex = todayRecord ? records.indexOf(todayRecord) : -1;
+            const displayId = member.displayId || member.id || '—';
+            const initials = String(member.name || '').split(' ').map(part => part[0]).join('').slice(0, 2).toUpperCase();
             const photo=member?.photo
                 ?`<img class="attendance-person-avatar attendance-person-photo" src="${escape(member.photo)}" alt="" aria-hidden="true">`
                 :`<span class="attendance-person-avatar">${escape(initials)}</span>`;
-            const todayDate = today();
-            const recordIdentifiers = [record.memberId, record.studentId, record.memberDisplayId]
-                .filter(Boolean).map(String);
-            const todayRecord = member
-                ? attendanceRecordForMember(member, todayDate)
-                : records.find(item => item.date === todayDate
-                    && (!record.memberType || !item.memberType || item.memberType === record.memberType)
-                    && [item.memberId, item.studentId, item.memberDisplayId].filter(Boolean).map(String)
-                        .some(identifier => recordIdentifiers.includes(identifier)));
             const todayStatus = todayRecord?.status || '';
-            const mobileStatus = todayStatus
+            const checkInTime = attendanceRecordCheckInTime(todayRecord);
+            const checkOutTime = attendanceCheckOutTime(todayRecord);
+            const statusBadge = todayStatus
                 ? `<span class="attendance-badge ${statusClass(todayStatus)}">${escape(attendanceStatusLabel(todayStatus))}</span>`
                 : '<span class="attendance-badge attendance-empty-status">Not marked</span>';
-            const mobileContext = [record.memberType, record.classDepartment, record.section && record.section !== 'General' ? record.section : '']
+            const mobileContext = [member.type, member.class, member.section && member.section !== 'General' ? member.section : '']
                 .filter(Boolean).join(' · ');
-            return `<tr class="attendance-history-row"><td data-label="#"><span class="attendance-history-index">${historyPage * historyPageSize + row + 1}</span></td><td data-label="Member"><button type="button" class="attendance-person attendance-history-toggle" data-attendance-report="${index}" aria-label="Open attendance report for ${escape(record.memberName)}, ${formatDate(todayDate)}, ${escape(attendanceStatusLabel(todayStatus) || 'Not marked')}, ID ${escape(displayId)}, ${escape(mobileContext)}">${photo}<span class="attendance-history-identity"><span class="attendance-history-mobile-summary"><time datetime="${todayDate}"><i class="fas fa-calendar-day" aria-hidden="true"></i>${formatDate(todayDate)}</time>${mobileStatus}</span><span class="attendance-history-name-row"><strong>${escape(record.memberName)}</strong><small class="attendance-history-mobile-id">ID ${escape(displayId)}</small></span><small class="attendance-history-mobile-context">${escape(mobileContext)}</small></span></button></td><td class="attendance-record-detail attendance-record-id" data-label="Member ID">${escape(displayId)}</td><td class="attendance-record-detail" data-label="Type">${escape(record.memberType)}</td><td class="attendance-record-detail" data-label="Date">${formatDate(record.date)}</td><td class="attendance-record-detail" data-label="Time in">${escape(formatAttendanceTime(record.checkInAt) || '—')}</td><td class="attendance-record-detail" data-label="Time out">${escape(formatAttendanceTime(record.checkOutAt) || '—')}</td><td class="attendance-record-detail" data-label="Class / Department">${escape(record.classDepartment)}</td><td class="attendance-record-detail" data-label="Section">${escape(record.section)}</td><td class="attendance-record-detail" data-label="Subject">${escape(record.subject)}</td><td class="attendance-record-detail" data-label="Officer">${escape(record.teacher)}</td><td class="attendance-record-detail" data-label="Status"><span class="attendance-badge ${statusClass(record.status)}">${escape(attendanceStatusLabel(record.status))}</span></td><td class="attendance-record-detail" data-label="Remarks">${escape(record.remarks || '—')}</td><td class="attendance-record-detail" data-label="Actions"><div class="attendance-row-actions"><button class="attendance-action attendance-view" data-action="view" data-index="${index}">View</button><button class="attendance-action attendance-edit" data-action="edit" data-index="${index}">Edit</button><button class="attendance-action attendance-delete" data-action="delete" data-index="${index}">Delete</button></div></td></tr>`;
+            const memberKey = attendanceMemberKey(member);
+            const reportRecord = todayRecord || latestRecord || {
+                memberId: member.id,
+                memberDisplayId: member.displayId,
+                memberName: member.name,
+                memberType: member.type,
+                classDepartment: member.class,
+                section: member.section,
+                date: todayDate
+            };
+            const reportIndex = records.indexOf(reportRecord);
+            const actions = todayRecord
+                ? `<button class="attendance-action attendance-edit" data-action="edit" data-index="${recordIndex}">Edit</button><button class="attendance-action attendance-delete" data-action="delete" data-index="${recordIndex}">Delete</button>`
+                : '';
+            const label = todayStatus ? attendanceStatusLabel(todayStatus) : 'Not marked';
+            return `<tr class="attendance-history-row"><td data-label="#"><span class="attendance-history-index">${historyPage * historyPageSize + row + 1}</span></td><td data-label="Member"><div class="attendance-history-member-content"><input type="checkbox" class="attendance-history-row-select" data-att-history-select="${escape(memberKey)}" aria-label="Select ${escape(member.name)}"><button type="button" class="attendance-person attendance-history-toggle" data-attendance-report-member="${escape(memberKey)}" data-report-index="${reportIndex}" aria-label="Open attendance report for ${escape(member.name)}, ${formatDate(todayDate)}, ${escape(label)}, ID ${escape(displayId)}, ${escape(mobileContext)}">${photo}<span class="attendance-history-identity"><span class="attendance-history-mobile-summary"><time datetime="${todayDate}"><i class="fas fa-calendar-day" aria-hidden="true"></i>${formatDate(todayDate)}</time>${statusBadge}</span><span class="attendance-history-name-row"><strong>${escape(member.name)}</strong><small class="attendance-history-mobile-id">ID ${escape(displayId)}</small></span><small class="attendance-history-mobile-context">${escape(mobileContext)}</small><small class="attendance-history-mobile-times">In ${escape(checkInTime || '—')} · Out ${escape(checkOutTime || '—')}</small></span></button></div></td><td class="attendance-record-detail attendance-record-id" data-label="Member ID">${escape(displayId)}</td><td class="attendance-record-detail" data-label="Type">${escape(member.type)}</td><td class="attendance-record-detail" data-label="Date">${formatDate(todayDate)}</td><td class="attendance-record-detail" data-label="Time in">${escape(checkInTime || '—')}</td><td class="attendance-record-detail" data-label="Time out">${escape(checkOutTime || '—')}</td><td class="attendance-record-detail" data-label="Class / Department">${escape(member.class || todayRecord?.classDepartment || '—')}</td><td class="attendance-record-detail" data-label="Section">${escape(member.section || todayRecord?.section || '—')}</td><td class="attendance-record-detail" data-label="Subject">${escape(todayRecord?.subject || '—')}</td><td class="attendance-record-detail" data-label="Officer">${escape(todayRecord?.teacher || '—')}</td><td class="attendance-record-detail" data-label="Status">${statusBadge}</td><td class="attendance-record-detail" data-label="Remarks">${escape(todayRecord?.remarks || '—')}</td><td class="attendance-record-detail" data-label="Actions"><div class="attendance-row-actions"><button class="attendance-action attendance-view" data-attendance-report-member="${escape(memberKey)}" data-report-index="${reportIndex}">View report</button>${actions}</div></td></tr>`;
         }).join('');
-        sec.querySelectorAll('.attendance-history-row').forEach(row=>{
-            const memberButton=row.querySelector('[data-attendance-report]');
-            const record=records[Number(memberButton?.dataset.attendanceReport)];
-            if(!memberButton||!record)return;
-            const checkbox=document.createElement('input');
-            checkbox.type='checkbox';
-            checkbox.className='attendance-history-row-select';
-            checkbox.dataset.attHistorySelect=memberButton.dataset.attendanceReport;
-            checkbox.setAttribute('aria-label',`Select attendance record for ${record.memberName} on ${formatDate(record.date)}`);
-            const memberContent=document.createElement('div');
-            memberContent.className='attendance-history-member-content';
-            memberButton.before(memberContent);
-            memberContent.append(checkbox,memberButton);
-        });
         updateQuickStatusButtons();
-        sec.querySelectorAll('[data-action="view"]').forEach(button=>{button.textContent='View report'});
-        sec.querySelector('[data-att-empty]').style.display = filtered.length ? 'none' : 'block';
-        historyPagination.querySelector('[data-att-history-count]').textContent = `${filtered.length} records`;
-        historyHeadingCount.textContent = `${filtered.length} records`;
+        const emptyState = sec.querySelector('[data-att-empty]');
+        emptyState.textContent = 'No attendance members match these filters.';
+        emptyState.style.display = filtered.length ? 'none' : 'block';
+        historyPagination.querySelector('[data-att-history-count]').textContent = `${filtered.length} members`;
+        historyHeadingCount.textContent = `${filtered.length} members`;
         historyPagination.querySelector('[data-att-history-page]').textContent = `Page ${historyPage + 1} of ${pageCount}`;
         historyPagination.querySelector('[data-att-history-prev]').disabled = historyPage === 0;
         historyPagination.querySelector('[data-att-history-next]').disabled = historyPage >= pageCount - 1;
         updateStats();
     };
-    const applyQuickAttendanceStatus=async status=>{
-        const selectedIndices=[...selectedHistoryIndices].filter(index=>Number.isInteger(index)&&records[index]);
-        if(!selectedIndices.length)return;
-        const selectedIndexSet=new Set(selectedIndices);
-        const updatedRecords=records.map((record,index)=>selectedIndexSet.has(index)?{...record,status}:record);
-        const updatedSelection=selectedIndices.map(index=>updatedRecords[index]);
-        isApplyingQuickStatus=true;
-        updateQuickStatusButtons();
-        try{
-            const api=window.schoolPortalData;
-            if(api?.getIdentity?.()){
-                if(typeof api.saveRecord!=='function')throw new Error('Cloud attendance saving is unavailable.');
-                if(updatedSelection.some(record=>!record.id))throw new Error('A selected attendance record is missing its record ID.');
-                await Promise.all(updatedSelection.map(record=>api.saveRecord('attendance',record.id,record)));
-                void api.sync?.();
-            }else{
-                localStorage.setItem(key,JSON.stringify(updatedRecords));
-            }
-            records=updatedRecords;
-            selectedHistoryIndices.clear();
-            render();
-            renderRegister();
-            toast(`${attendanceStatusLabel(status)} applied to ${updatedSelection.length} selected record${updatedSelection.length===1?'':'s'}.`);
-        }catch(error){
-            console.error('Selected attendance records could not be updated.',error);
-            toast(error.message||'Selected attendance records could not be updated. Check your access and try again.');
-        }finally{
-            isApplyingQuickStatus=false;
-            updateQuickStatusButtons();
-        }
-    };
-    const applyQuickAttendanceStatusForDate = async (status, selectedIndices, date) => {
-        const selectedRecords = selectedIndices.map(index => records[index]).filter(Boolean);
-        const selectedMembers = [...new Map(selectedRecords.map(record => {
-            const member = rosterMemberForAttendance(record) || {
-                id: String(record.memberId || record.studentId || record.memberDisplayId || record.memberName),
-                displayId: String(record.memberDisplayId || record.memberId || record.studentId || ''),
-                name: record.memberName || 'Attendance member',
-                type: record.memberType || 'Students',
-                class: record.classDepartment || '',
-                section: record.section || ''
-            };
-            return [`${member.type}:${member.id}`, { member, record }];
-        })).values()];
+    window.addEventListener('school-portal-attendance-record-updated', event => {
+        const record = event.detail?.record;
+        if (!record?.id || !record.date) return;
+        const identifiers = [record.memberId, record.studentId, record.memberDisplayId]
+            .filter(Boolean).map(String);
+        const existingIndex = records.findIndex(item => item.id === record.id
+            || (item.date === record.date
+                && (!item.memberType || item.memberType === record.memberType)
+                && [item.memberId, item.studentId, item.memberDisplayId].filter(Boolean).map(String)
+                    .some(identifier => identifiers.includes(identifier))));
+        if (existingIndex >= 0) records[existingIndex] = { ...records[existingIndex], ...record };
+        else records.unshift(record);
+        render();
+        renderRegister();
+    });
+    const applyQuickAttendanceStatus = status =>
+        applyQuickAttendanceStatusForDate(status, [...selectedAttendanceMemberKeys], today());
+    const applyQuickAttendanceStatusForDate = async (status, selectedMemberKeys, date) => {
+        const selectedMembers = selectedMemberKeys
+            .map(memberKey => attendanceRegistryMembers().find(member => attendanceMemberKey(member) === memberKey))
+            .filter(Boolean)
+            .map(member => ({ member, record: attendanceRecordForMember(member, date) || {} }));
         if (!selectedMembers.length) return;
         const savedRecords = selectedMembers.map(({ member, record }) => {
             const existing = attendanceRecordForMember(member, date);
+            const recordedAt = new Date().toISOString();
             return {
                 ...(existing || {}),
                 id: existing?.id || `ATT-${date}-${encodeURIComponent(member.id)}`,
@@ -1297,8 +1327,11 @@ function createAttendanceModule(category, schoolProfile = {}) {
                 subject: existing?.subject || record.subject || 'General',
                 teacher: existing?.teacher || record.teacher || 'Attendance Officer',
                 status,
+                ...(date === today() && attendanceStatusHasCheckIn(status) && !attendanceCheckInTime(existing)
+                    ? { checkInAt: recordedAt }
+                    : {}),
                 remarks: existing?.remarks || '',
-                createdAt: existing?.createdAt || new Date().toISOString()
+                createdAt: existing?.createdAt || recordedAt
             };
         });
         isApplyingQuickStatus = true;
@@ -1329,7 +1362,7 @@ function createAttendanceModule(category, schoolProfile = {}) {
                     && (!record.memberType || record.memberType === saved.memberType)
                 ))
             ];
-            selectedHistoryIndices.clear();
+            selectedAttendanceMemberKeys.clear();
             render();
             renderRegister();
             toast(`${attendanceStatusLabel(status)} applied to ${savedRecords.length} member${savedRecords.length === 1 ? '' : 's'} on ${formatDate(date)}.`);
@@ -1410,6 +1443,7 @@ function createAttendanceModule(category, schoolProfile = {}) {
         try {
             const api = window.schoolPortalData;
             if (nextStatus) {
+                const recordedAt = new Date().toISOString();
                 const record = {
                     ...(existing || {}),
                     id: existing?.id || `ATT-${date}-${encodeURIComponent(member.id)}`,
@@ -1424,8 +1458,11 @@ function createAttendanceModule(category, schoolProfile = {}) {
                     subject: existing?.subject || 'General',
                     teacher: existing?.teacher || 'Attendance Officer',
                     status: nextStatus,
+                    ...(date === today() && attendanceStatusHasCheckIn(nextStatus) && !attendanceCheckInTime(existing)
+                        ? { checkInAt: recordedAt }
+                        : {}),
                     remarks: existing?.remarks || '',
-                    createdAt: existing?.createdAt || new Date().toISOString()
+                    createdAt: existing?.createdAt || recordedAt
                 };
                 if (api?.getIdentity?.()) {
                     if (typeof api.saveRecord !== 'function') throw new Error('Cloud attendance saving is unavailable.');
@@ -1550,6 +1587,7 @@ function createAttendanceModule(category, schoolProfile = {}) {
         }
         saveButton.disabled=true;
         setSaveStatus('Saving…');
+        const recordedAt = new Date().toISOString();
         const savedRecords = selected.map(member => {
             const item = state[member.id];
             const existing = attendanceRecordForMember(member,data.date);
@@ -1569,8 +1607,11 @@ function createAttendanceModule(category, schoolProfile = {}) {
                 subject: data.subject || 'General',
                 teacher: data.teacher || 'Attendance Officer',
                 status: item.status,
+                ...(data.date === today() && attendanceStatusHasCheckIn(item.status) && !attendanceCheckInTime(existing)
+                    ? { checkInAt: recordedAt }
+                    : {}),
                 remarks: item.note || '',
-                createdAt: new Date().toISOString()
+                createdAt: recordedAt
             };
             return record;
         });
@@ -1617,20 +1658,27 @@ function createAttendanceModule(category, schoolProfile = {}) {
     attendanceHistoryTable.addEventListener('change',event=>{
         const checkbox=event.target.closest('[data-att-history-select]');
         if(!checkbox)return;
-        const index=Number(checkbox.dataset.attHistorySelect);
-        if(!Number.isInteger(index)||!records[index]){
-            checkbox.checked=false;
-            return;
-        }
-        if(checkbox.checked)selectedHistoryIndices.add(index);
-        else selectedHistoryIndices.delete(index);
+        const memberKey = checkbox.dataset.attHistorySelect;
+        if (checkbox.checked) selectedAttendanceMemberKeys.add(memberKey);
+        else selectedAttendanceMemberKeys.delete(memberKey);
         updateQuickStatusButtons();
     });
     attendanceHistoryTable.addEventListener('click', async event => {
-        const reportTrigger=event.target.closest('[data-attendance-report]');
+        const reportTrigger=event.target.closest('[data-attendance-report-member]');
         if(reportTrigger){
-            const record=records[Number(reportTrigger.dataset.attendanceReport)];
-            if(record)openAttendanceReport(record,reportTrigger);
+            const member = attendanceRegistryMembers().find(item =>
+                attendanceMemberKey(item) === reportTrigger.dataset.attendanceReportMember);
+            if (!member) return;
+            const record = records[Number(reportTrigger.dataset.reportIndex)] || {
+                memberId: member.id,
+                memberDisplayId: member.displayId,
+                memberName: member.name,
+                memberType: member.type,
+                classDepartment: member.class,
+                section: member.section,
+                date: today()
+            };
+            openAttendanceReport(record,reportTrigger);
             return;
         }
         const button = event.target.closest('[data-action]');

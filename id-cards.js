@@ -1063,6 +1063,9 @@ function createIDCardsModule(category) {
             return outcome('Attendance saving is unavailable. Reload the portal and try again.');
         }
         await api.saveRecord('attendance', record.id, record);
+        window.dispatchEvent(new CustomEvent('school-portal-attendance-record-updated', {
+            detail: { record }
+        }));
         void api.sync?.();
         attendanceRecords = attendanceRecords.filter(item => item.id !== record.id);
         attendanceRecords.unshift(record);

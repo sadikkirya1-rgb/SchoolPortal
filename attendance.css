@@ -176,7 +176,8 @@
 #attendanceModule .attendance-history-mobile-summary{display:none}
 #attendanceModule .attendance-history-name-row{display:contents}
 #attendanceModule .attendance-history-mobile-id,
-#attendanceModule .attendance-history-mobile-context{display:none}
+#attendanceModule .attendance-history-mobile-context,
+#attendanceModule .attendance-history-mobile-times{display:none}
 #attendanceModule .attendance-person-photo{object-fit:cover}
 @media(max-width:768px){
     #attendanceModule .attendance-table tbody tr.attendance-history-row{
@@ -193,12 +194,12 @@
     #attendanceModule .attendance-history-row>td:first-child{display:flex;grid-column:1;align-items:center;justify-content:center;padding:0;border:0;color:#1d4ed8;font-size:9px;font-weight:800}
     #attendanceModule .attendance-history-index{display:grid;width:22px;height:22px;place-items:center;border:1px solid #dbeafe;border-radius:7px;background:#eff6ff;color:#1d4ed8;font-size:9px;font-weight:800}
     #attendanceModule .attendance-history-row>td:first-child:before{display:none}
-    #attendanceModule .attendance-history-row>td:nth-child(2){grid-column:2;min-height:54px;padding:2px 0;border:0}
+    #attendanceModule .attendance-history-row>td:nth-child(2){grid-column:2;min-height:62px;padding:2px 0;border:0}
     #attendanceModule .attendance-history-row>td:nth-child(2):before{display:none}
-    #attendanceModule .attendance-history-toggle{display:flex;align-items:center;gap:9px;min-height:50px;border-radius:8px}
+    #attendanceModule .attendance-history-toggle{display:flex;align-items:center;gap:9px;min-height:60px;border-radius:8px}
     #attendanceModule .attendance-history-toggle:focus-visible{outline:3px solid #a5b4fc;outline-offset:2px}
-    #attendanceModule .attendance-history-toggle .attendance-person-avatar{flex:0 0 38px;width:38px;height:38px;border:2px solid #fff;border-radius:12px;box-shadow:0 2px 6px rgba(30,41,59,.14)}
-    #attendanceModule .attendance-history-identity{height:38px;grid-template-rows:12px 14px 10px;align-content:center;gap:1px}
+    #attendanceModule .attendance-history-toggle .attendance-person-avatar{flex:0 0 42px;width:42px;height:42px;border:2px solid #fff;border-radius:12px;box-shadow:0 2px 6px rgba(30,41,59,.14)}
+    #attendanceModule .attendance-history-identity{height:51px;grid-template-rows:12px 14px 10px 12px;align-content:center;gap:1px}
     #attendanceModule .attendance-history-mobile-summary,
     #attendanceModule .attendance-history-name-row{display:flex;min-width:0;align-items:center;justify-content:space-between;gap:6px}
     #attendanceModule .attendance-history-mobile-summary{color:#64748b;font-size:8px;font-weight:750;line-height:1}
@@ -209,6 +210,7 @@
     #attendanceModule .attendance-history-identity strong{min-width:0;overflow:hidden;color:#111827;font-size:11px;font-weight:850;line-height:1.1;text-overflow:ellipsis;white-space:nowrap}
     #attendanceModule .attendance-history-mobile-id{display:block;flex:0 0 auto;margin:0;padding:2px 5px;border:1px solid #e2e8f0;border-radius:6px;background:#f8fafc;color:#475569;font-size:7px;font-weight:750;line-height:1;white-space:nowrap}
     #attendanceModule .attendance-history-mobile-context{display:block;min-width:0;overflow:hidden;color:#64748b;font-size:7px;font-weight:650;line-height:10px;text-overflow:ellipsis;white-space:nowrap}
+    #attendanceModule .attendance-history-mobile-times{display:block;min-width:0;overflow:hidden;color:#475569;font-size:7px;font-weight:750;line-height:12px;text-overflow:ellipsis;white-space:nowrap}
     #attendanceModule .attendance-history-toggle:active{background:#f1f5f9}
     #attendanceModule .attendance-history-row>.attendance-record-detail{display:none}
     #attendanceModule .attendance-history-row>.attendance-record-id{display:none}
@@ -586,6 +588,11 @@ body.attendance-report-open #attendanceModule .attendance-toast{z-index:10001}
     #attendanceModule .attendance-register-toggle-wrap{justify-content:stretch}
     #attendanceModule .attendance-register-toggle-wrap button{width:100%;min-height:42px}
 }
+#attendanceModule .attendance-history-content[hidden]{display:none!important}
+#attendanceModule .attendance-record-title{width:100%;flex-wrap:wrap}
+#attendanceModule .attendance-history-toggle{min-height:36px;margin-left:auto;padding:7px 10px;white-space:nowrap}
+#attendanceModule .attendance-history-toggle:focus-visible,
+#attendanceModule .attendance-register-toggle-wrap button:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
 #attendanceModule .attendance-records .attendance-tools{flex-wrap:wrap}
 #attendanceModule .attendance-history-quick-filters{display:flex;flex:0 0 100%;align-items:center;gap:6px;min-width:0;width:100%;overflow-x:auto;padding:0 0 6px;scrollbar-width:thin}
 #attendanceModule .attendance-quick-status{display:inline-flex;flex:0 0 auto;min-height:24px;align-items:center;justify-content:center;padding:2px 7px;border:1px solid transparent;border-radius:6px;font:800 9px Poppins,"Segoe UI",sans-serif;white-space:nowrap;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s,box-shadow .15s,opacity .15s}
