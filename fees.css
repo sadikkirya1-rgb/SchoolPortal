@@ -28,10 +28,26 @@
 }
 
 .fees-student-cards{display:none}
-.main > section.module.fees-module .fees-stat{position:relative;display:grid;min-height:58px;grid-template-columns:minmax(0,1fr) 34px;grid-template-areas:"title icon" "value value";align-content:start;align-items:center;column-gap:9px;row-gap:15px;padding:6px 10px;border:1px solid var(--fee-border);border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(15,23,42,.05)}
-.main > section.module.fees-module .fees-stat .fees-stat-icon{position:absolute;top:2px;right:12px;width:34px;height:34px;flex:0 0 34px;border-radius:9px;transform:none}
-.fees-stat>span{grid-area:title;min-width:0;margin:0;color:var(--fee-dark);font-size:clamp(11px,3.6vw,13px);font-weight:750;white-space:nowrap}
+.main > section.module.fees-module .fees-stat{position:relative;display:grid;min-height:58px;grid-template-columns:minmax(0,1fr) 34px;grid-template-areas:"title icon" "value value";align-content:start;align-items:center;column-gap:9px;row-gap:15px;padding:6px 10px;border:1px solid var(--fee-border);border-top:2px solid var(--fee-stat-accent);border-radius:12px;background:linear-gradient(145deg,#fff 0%,#f8faff 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 12px rgba(15,23,42,.07);transform-style:preserve-3d;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.main > section.module.fees-module .fees-stat:nth-child(1){--fee-stat-accent:#4f46e5}
+.main > section.module.fees-module .fees-stat:nth-child(2){--fee-stat-accent:#059669}
+.main > section.module.fees-module .fees-stat:nth-child(3){--fee-stat-accent:#d97706}
+.main > section.module.fees-module .fees-stat:nth-child(4){--fee-stat-accent:#dc2626}
+.main > section.module.fees-module .fees-stat .fees-stat-icon{position:absolute;top:2px;right:12px;width:34px;height:34px;flex:0 0 34px;border-radius:9px;box-shadow:inset 0 1px 1px rgba(255,255,255,.8),0 3px 8px rgba(15,23,42,.12);transform:none;transition:transform .22s ease,box-shadow .22s ease}
+.main > section.module.fees-module .fees-stat:hover{transform:perspective(850px) translateY(-3px) rotateX(2deg);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 12px 22px rgba(15,23,42,.13)}
+.main > section.module.fees-module .fees-stat:hover .fees-stat-icon{transform:translateZ(8px) rotateY(8deg) scale(1.04);box-shadow:inset 0 1px 1px rgba(255,255,255,.8),0 6px 12px rgba(15,23,42,.18)}
+.fees-stat>span{grid-area:title;min-width:0;margin:0;color:var(--fee-dark);font-size:clamp(11px,3.6vw,13px);font-weight:600;white-space:nowrap}
 .fees-stat>strong{grid-area:value;min-width:0;font-size:clamp(10px,1.5vw,18px);white-space:nowrap}
+.main > section.module.fees-module .fees-stat:nth-child(1)>strong{color:#4338ca}
+.main > section.module.fees-module .fees-stat:nth-child(2)>strong{color:#047857}
+.main > section.module.fees-module .fees-stat:nth-child(3)>strong{color:#b45309}
+.main > section.module.fees-module .fees-stat:nth-child(4)>strong{color:#b91c1c}
+@media(prefers-reduced-motion:reduce){
+    .main > section.module.fees-module .fees-stat,
+    .main > section.module.fees-module .fees-stat .fees-stat-icon{transition:none}
+    .main > section.module.fees-module .fees-stat:hover{transform:none}
+    .main > section.module.fees-module .fees-stat:hover .fees-stat-icon{transform:none}
+}
 @media(max-width:768px){
     .fees-table-wrap{overflow:visible}
     .fees-table{display:none!important}
@@ -99,3 +115,13 @@
     .fee-student-card{animation:none;transition:none}
     .fee-student-card:active{transform:none}
 }
+@media(max-width:768px){
+    .fees-module .fees-header{align-items:center;flex-direction:row;gap:8px}
+    .fees-module .fees-title{min-width:0;gap:7px}
+    .fees-module .fees-title h2{font-size:18px;white-space:nowrap}
+    .fees-module .fees-icon{width:36px;height:36px;flex:0 0 36px;border-radius:10px;font-size:16px}
+    .fees-module .fees-actions{width:auto;flex:0 0 auto;gap:5px;margin-left:auto}
+    .fees-module .fees-actions .fee-btn{min-height:34px;flex:0 0 auto;gap:4px;padding:6px 8px;font-size:10px}
+}
+.main > section.module.fees-module{background:#fff}
+.main > section.module.fees-module .fees-header{margin-bottom:8px}
