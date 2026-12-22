@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#f1f5f9">
 <meta name="application-name" content="SmartSkool">
+<meta name="application-version" content="v4.8.2">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSkool">
@@ -66,17 +67,6 @@ html.session-bootstrap .session-bootstrap-screen {
         #f8fafc;
 }
 </style>
-
-<script>
-if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./service-worker.js', {
-            scope: './',
-            updateViaCache: 'none'
-        }).catch(error => console.warn('Offline app shell could not be registered.', error));
-    });
-}
-</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
@@ -656,6 +646,7 @@ if ('serviceWorker' in navigator) {
         <button class="icon-button hidden" id="installPortalButton" type="button" aria-label="Install SmartSkool" title="Install SmartSkool">
             <i class="fas fa-download" aria-hidden="true"></i>
         </button>
+        <span class="app-version-badge" data-app-version aria-label="Application version"></span>
 
         <div class="profile" id="headerProfile">
             <img src="https://i.pravatar.cc/100?img=12" alt="User profile">
@@ -1390,6 +1381,27 @@ Developer: Sadik Kirya | Contact: sadikkirya@gmail.com
         </div>
     </div>
 </div>
+
+<div class="pwa-prompt-stack">
+    <aside class="pwa-install-banner pwa-notification-banner" id="pushNotificationPrompt" aria-labelledby="pushNotificationTitle" hidden>
+        <div class="pwa-install-copy">
+            <strong id="pushNotificationTitle">Enable school notifications?</strong>
+            <p>Get relevant school updates on this device. You can turn them off from the Notifications panel.</p>
+            <p class="pwa-prompt-status" id="pushPromptStatus" role="status" aria-live="polite"></p>
+        </div>
+        <button class="pwa-install-action" id="acceptPushPrompt" type="button">Accept</button>
+        <button class="pwa-install-dismiss" id="cancelPushPrompt" type="button">Cancel</button>
+    </aside>
+    <aside class="pwa-install-banner" id="installPortalBanner" aria-labelledby="installPortalTitle" hidden>
+        <div class="pwa-install-copy">
+            <strong id="installPortalTitle">Install SmartSkool</strong>
+            <p id="installPortalHelp">Add the school portal to your device for quick access.</p>
+        </div>
+        <button class="pwa-install-action" id="installPortalAction" type="button">Install app</button>
+        <button class="pwa-install-dismiss" id="dismissInstallPortalBanner" type="button" aria-label="Cancel app installation suggestion">Cancel</button>
+    </aside>
+</div>
+<div class="pwa-update-status" id="appUpdateStatus" role="status" aria-live="polite" hidden></div>
 
 <script src="staff-records.js"></script>
 <script src="script.js"></script>

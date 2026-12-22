@@ -2085,22 +2085,8 @@ function isPublishedRecord(data) {
 }
 
 const parentNotificationRoutes = {
-    students: 'Students',
-    attendance: 'Attendance',
-    assessments: 'Assignments',
-    reportCards: 'Report Cards',
-    examResults: 'Report Cards',
     fees: 'Fees',
-    feeInvoices: 'Fees',
-    timetables: 'Timetables',
-    studyMaterials: 'Study Materials',
-    certificates: 'Documents',
-    idCards: 'Documents',
-    healthRecords: 'Students',
-    libraryLoans: 'Students',
-    disciplineCases: 'Students',
-    transcripts: 'Documents',
-    unebExams: 'Report Cards'
+    feeInvoices: 'Fees'
 };
 
 async function parentRecipientsForStudents(schoolId, studentIds) {
@@ -2228,7 +2214,7 @@ async function dispatchSchoolNotification(event, collectionName) {
         recipients = await resolvePushRecipients(schoolId, { studentIds: linkedStudentIds });
         notification = { title: 'Attendance update', body: 'An attendance update is ready to review.' };
         route = 'Attendance';
-    } else if (collectionName === 'assessments' || collectionName === 'reportCards' || collectionName === 'examResults') {
+    } else if (collectionName === 'reportCards' || collectionName === 'examResults') {
         const classNames = [current.className || current.class || current.studentClass].filter(Boolean).map(String);
         if (!isPublishedRecord(current)) return;
         const linkedStudentIds = await linkedStudentsForNotification(
@@ -2244,10 +2230,8 @@ async function dispatchSchoolNotification(event, collectionName) {
             section: String(current.section || '').trim(),
             studentIds: linkedStudentIds
         });
-        notification = collectionName === 'assessments'
-            ? { title: 'New assignment or assessment', body: 'A new school assignment or assessment is available.' }
-            : { title: 'Results published', body: 'New school results are available.' };
-        route = collectionName === 'assessments' ? 'Assignments' : 'Report Cards';
+        notification = { title: 'Results published', body: 'New school results are available.' };
+        route = 'Report Cards';
     } else if (Object.hasOwn(parentNotificationRoutes, collectionName)) {
         const linkedStudentIds = await linkedStudentsForNotification(
             schoolId,
@@ -2280,11 +2264,6 @@ exports.notifyAttendanceUpdates = onDocumentWritten(
     event => dispatchSchoolNotification(event, 'attendance')
 );
 
-exports.notifyPublishedAssessments = onDocumentWritten(
-    'schools/{schoolId}/assessments/{recordId}',
-    event => dispatchSchoolNotification(event, 'assessments')
-);
-
 exports.notifyPublishedResults = onDocumentWritten(
     'schools/{schoolId}/reportCards/{recordId}',
     event => dispatchSchoolNotification(event, 'reportCards')
@@ -2295,8 +2274,7 @@ exports.notifyPublishedExamResults = onDocumentWritten(
     event => dispatchSchoolNotification(event, 'examResults')
 );
 
-for (const collectionName of Object.keys(parentNotificationRoutes)
-    .filter(name => !['attendance', 'assessments', 'reportCards', 'examResults'].includes(name))) {
+for (const collectionName of Object.keys(parentNotificationRoutes)) {
     const functionName = `notifyParent${collectionName[0].toUpperCase()}${collectionName.slice(1)}Updates`;
     exports[functionName] = onDocumentWritten(
         `schools/{schoolId}/${collectionName}/{recordId}`,

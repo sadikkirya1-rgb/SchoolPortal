@@ -16,6 +16,138 @@
     --app-content-bg: #1e293b;
 }
 
+.app-version-badge {
+    flex: 0 0 auto;
+    padding: 4px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.pwa-prompt-stack {
+    position: fixed;
+    z-index: 11000;
+    right: 12px;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: 12px;
+    width: min(620px, calc(100vw - 24px));
+    display: grid;
+    gap: 10px;
+    margin-inline: auto;
+    pointer-events: none;
+}
+
+.pwa-prompt-stack > * {
+    pointer-events: auto;
+}
+
+.pwa-install-banner {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    margin: 0;
+    padding: 14px 16px;
+    border: 1px solid #cbd5e1;
+    border-radius: 16px;
+    background: #fff;
+    color: #172033;
+    box-shadow: 0 14px 38px rgba(15, 23, 42, .2);
+}
+
+.pwa-install-copy {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.pwa-install-copy strong {
+    display: block;
+    font-size: .9rem;
+}
+
+.pwa-install-copy p {
+    margin: 3px 0 0;
+    color: #64748b;
+    font-size: .75rem;
+    line-height: 1.45;
+}
+
+.pwa-prompt-status:empty {
+    display: none;
+}
+
+.pwa-install-action,
+.pwa-install-dismiss {
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 7px 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    background: #fff;
+    color: #334155;
+    font: inherit;
+    font-size: .75rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.pwa-install-action {
+    border-color: #2563eb;
+    background: #2563eb;
+    color: #fff;
+}
+
+.pwa-install-action:hover {
+    background: #1d4ed8;
+}
+
+.pwa-update-status {
+    position: fixed;
+    z-index: 11001;
+    right: 12px;
+    bottom: max(96px, calc(env(safe-area-inset-bottom) + 82px));
+    left: 12px;
+    width: fit-content;
+    max-width: calc(100vw - 24px);
+    margin-inline: auto;
+    padding: 10px 15px;
+    border: 1px solid #bfdbfe;
+    border-radius: 999px;
+    background: #eff6ff;
+    color: #1e40af;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .16);
+    font-size: .8rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+@media (max-width: 520px) {
+    .pwa-install-banner {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 12px;
+    }
+
+    .pwa-install-copy {
+        flex-basis: 100%;
+    }
+
+    .pwa-install-action,
+    .pwa-install-dismiss {
+        flex: 1 1 0;
+    }
+
+    .app-version-badge {
+        padding-inline: 6px;
+        font-size: .62rem;
+    }
+}
+
 .hidden,
 [hidden],
 .nav-search-hidden,

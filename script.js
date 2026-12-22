@@ -1,32 +1,135 @@
 document.addEventListener('DOMContentLoaded', () => {
     let restoreSavedSection = () => {};
     let deferredInstallPrompt = null;
+    let installInstructionsShown = false;
+    const appVersion = document.querySelector('meta[name="application-version"]')?.content?.trim() || 'Unknown';
+    document.querySelectorAll('[data-app-version]').forEach(node => {
+        node.textContent = appVersion;
+        node.setAttribute('aria-label', `Application version ${appVersion}`);
+    });
+
+    const installButton = document.getElementById('installPortalButton');
+    const installBanner = document.getElementById('installPortalBanner');
+    const installHelp = document.getElementById('installPortalHelp');
+    const installAction = document.getElementById('installPortalAction');
+    const installDismissButton = document.getElementById('dismissInstallPortalBanner');
+    const installDismissedKey = 'schoolPortalInstallPromptDismissed';
+    const isInstalled = () => window.matchMedia('(display-mode: standalone)').matches
+        || window.navigator.standalone === true;
+    const canOfferInstallation = () => window.isSecureContext
+        && 'serviceWorker' in navigator
+        && Boolean(document.querySelector('link[rel="manifest"]'));
+
+    function updateInstallUi(forceShow = false) {
+        const available = canOfferInstallation() && !isInstalled();
+        installButton?.classList.toggle('hidden', !available);
+        if (installBanner) {
+            installBanner.hidden = !available || (!forceShow && localStorage.getItem(installDismissedKey) === 'true');
+        }
+    }
+
+    function showInstallInstructions() {
+        if (!installHelp || !installAction) return;
+        const userAgent = navigator.userAgent || '';
+        if (/iphone|ipad|ipod/i.test(userAgent)) {
+            installHelp.textContent = 'In Safari, tap Share, then choose Add to Home Screen.';
+        } else if (/android/i.test(userAgent)) {
+            installHelp.textContent = 'Open your browser menu and choose Install app or Add to Home screen.';
+        } else {
+            installHelp.textContent = 'Use your browser menu or address-bar install icon and choose Install SmartSkool. If no install option appears, this browser may not support app installation.';
+        }
+        installAction.textContent = 'Done';
+        installInstructionsShown = true;
+    }
+
+    async function promptToInstall() {
+        if (!deferredInstallPrompt) {
+            if (installInstructionsShown) {
+                if (installBanner) installBanner.hidden = true;
+                localStorage.setItem(installDismissedKey, 'true');
+                installInstructionsShown = false;
+            } else {
+                updateInstallUi(true);
+                showInstallInstructions();
+            }
+            return;
+        }
+        const promptEvent = deferredInstallPrompt;
+        deferredInstallPrompt = null;
+        try {
+            await promptEvent.prompt();
+            const choice = await promptEvent.userChoice;
+            if (choice.outcome === 'accepted') {
+                if (installBanner) installBanner.hidden = true;
+            } else {
+                updateInstallUi();
+            }
+        } catch (error) {
+            console.warn('The browser installation prompt could not be opened.', error);
+            showInstallInstructions();
+        }
+    }
 
     window.addEventListener('beforeinstallprompt', event => {
         event.preventDefault();
         deferredInstallPrompt = event;
-        const installButton = document.getElementById('installPortalButton');
-        installButton?.classList.remove('hidden');
+        updateInstallUi();
     });
-    const installButton = document.getElementById('installPortalButton');
-    const alreadyInstalled = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    if (installButton && !alreadyInstalled && window.matchMedia('(max-width: 768px)').matches) {
-        installButton.classList.remove('hidden');
-    }
+    updateInstallUi();
+    installAction?.addEventListener('click', promptToInstall);
+    installButton?.addEventListener('click', promptToInstall);
+    installDismissButton?.addEventListener('click', () => {
+        if (installBanner) installBanner.hidden = true;
+        localStorage.setItem(installDismissedKey, 'true');
+        installInstructionsShown = false;
+    });
     window.addEventListener('appinstalled', () => {
         deferredInstallPrompt = null;
-        document.getElementById('installPortalButton')?.classList.add('hidden');
+        localStorage.removeItem(installDismissedKey);
+        updateInstallUi();
     });
-    document.getElementById('installPortalButton')?.addEventListener('click', async () => {
-        if (!deferredInstallPrompt) {
-            alert('To install on iPhone or iPad, open this portal in Safari, tap Share, then choose Add to Home Screen. On other devices, use your browser menu and choose Install app or Add to Home Screen.');
-            return;
-        }
-        await deferredInstallPrompt.prompt();
-        await deferredInstallPrompt.userChoice;
-        deferredInstallPrompt = null;
-        document.getElementById('installPortalButton')?.classList.add('hidden');
-    });
+
+    if ('serviceWorker' in navigator) {
+        let hasController = Boolean(navigator.serviceWorker.controller);
+        let reloadForUpdate = false;
+        const updateStatus = document.getElementById('appUpdateStatus');
+        const showUpdateStatus = message => {
+            if (!updateStatus) return;
+            updateStatus.textContent = message;
+            updateStatus.hidden = false;
+        };
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (hasController && !reloadForUpdate) {
+                reloadForUpdate = true;
+                showUpdateStatus(`SmartSkool ${appVersion} is ready. Refreshing…`);
+                window.setTimeout(() => window.location.reload(), 900);
+            }
+            hasController = true;
+        });
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register(`./service-worker.js?version=${encodeURIComponent(appVersion)}`, {
+                scope: './',
+                updateViaCache: 'none'
+            }).then(registration => {
+                const watchInstallingWorker = installingWorker => {
+                    if (!installingWorker) return;
+                    if (hasController) showUpdateStatus(`New version found. Updating SmartSkool to ${appVersion}…`);
+                    installingWorker.addEventListener('statechange', () => {
+                        if (hasController && installingWorker.state === 'installed') {
+                            showUpdateStatus(`SmartSkool ${appVersion} is ready. Finishing update…`);
+                        }
+                    });
+                };
+                registration.addEventListener('updatefound', () => {
+                    watchInstallingWorker(registration.installing);
+                });
+                watchInstallingWorker(registration.installing);
+                registration.update().catch(error => {
+                    console.warn('The application update check could not be completed.', error);
+                });
+            }).catch(error => console.warn('Offline app shell could not be registered.', error));
+        });
+    }
 
     const removeDashboardHeaderAddButtons = () => {
         const selectors = [
@@ -3431,6 +3534,24 @@ document.addEventListener('DOMContentLoaded', () => {
         return `schoolPushEnabled:${encodeURIComponent(identity.schoolId)}:${encodeURIComponent(identity.uid)}`;
     }
 
+    function notificationPromptDismissalKey(identity) {
+        return `schoolPushPromptDismissed:${encodeURIComponent(identity.schoolId)}:${encodeURIComponent(identity.uid)}`;
+    }
+
+    function renderPushPrompt(identity = window.schoolPortalData?.getIdentity()) {
+        const prompt = document.getElementById('pushNotificationPrompt');
+        if (!prompt) return;
+        const supported = window.isSecureContext
+            && 'Notification' in window
+            && 'serviceWorker' in navigator;
+        const enabled = identity?.schoolId && identity?.uid
+            && localStorage.getItem(notificationPreferenceKey(identity)) === 'true';
+        const dismissed = identity?.schoolId && identity?.uid
+            && localStorage.getItem(notificationPromptDismissalKey(identity)) === 'true';
+        prompt.hidden = !supported || !identity?.schoolId || !identity?.uid
+            || Boolean(enabled) || Boolean(dismissed) || Notification.permission === 'denied';
+    }
+
     function notificationPermissionMessage(error) {
         if (error?.code === 'permission-denied') {
             return 'Notification access is blocked by Firestore Rules. Ask your administrator to deploy the updated Firestore rules.';
@@ -3511,6 +3632,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ? 'Push notifications are enabled on this device.'
             : 'Push notifications are off on this device.';
         if (pushToggle) pushToggle.textContent = pushEnabled ? 'Disable push' : 'Enable push';
+        renderPushPrompt();
     }
 
     function subscribeToAccountNotifications(identity, identityKey) {
@@ -3659,10 +3781,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (enabled) {
                 await firebase.disablePushNotifications(session.schoolId);
                 localStorage.removeItem(preferenceKey);
+                localStorage.setItem(notificationPromptDismissalKey({ schoolId: session.schoolId, uid: session.userId }), 'true');
                 notificationStatus = '';
             } else {
                 await firebase.enablePushNotifications(session.schoolId);
                 localStorage.setItem(preferenceKey, 'true');
+                localStorage.removeItem(notificationPromptDismissalKey({ schoolId: session.schoolId, uid: session.userId }));
                 notificationStatus = '';
             }
             renderNotificationUi();
@@ -3673,6 +3797,45 @@ document.addEventListener('DOMContentLoaded', () => {
         } finally {
             pushToggle.disabled = false;
         }
+    });
+    document.getElementById('acceptPushPrompt')?.addEventListener('click', async event => {
+        const identity = window.schoolPortalData?.getIdentity();
+        const status = document.getElementById('pushPromptStatus');
+        const acceptButton = event.currentTarget;
+        if (!identity?.schoolId || !identity?.uid) return;
+        acceptButton.disabled = true;
+        try {
+            const permission = Notification.permission === 'default'
+                ? await Notification.requestPermission()
+                : Notification.permission;
+            if (permission !== 'granted') {
+                throw new Error(permission === 'denied'
+                    ? 'Notifications are blocked in this browser. Allow them in browser settings to continue.'
+                    : 'Notification permission was not granted.');
+            }
+            const firebase = await waitForFirebase();
+            const currentIdentity = window.schoolPortalData?.getIdentity();
+            if (currentIdentity?.schoolId !== identity.schoolId || currentIdentity?.uid !== identity.uid
+                || firebase.auth.currentUser?.uid !== identity.uid) {
+                throw new Error('Your account changed before notifications could be enabled. Please try again.');
+            }
+            await firebase.enablePushNotifications(identity.schoolId);
+            localStorage.setItem(notificationPreferenceKey(identity), 'true');
+            localStorage.removeItem(notificationPromptDismissalKey(identity));
+            notificationStatus = '';
+            renderNotificationUi();
+        } catch (error) {
+            if (status) status.textContent = error.message || 'Notifications could not be enabled. Please try again.';
+            console.error('Unable to enable push notifications from the first-use prompt.', error);
+        } finally {
+            acceptButton.disabled = false;
+        }
+    });
+    document.getElementById('cancelPushPrompt')?.addEventListener('click', () => {
+        const identity = window.schoolPortalData?.getIdentity();
+        if (!identity?.schoolId || !identity?.uid) return;
+        localStorage.setItem(notificationPromptDismissalKey(identity), 'true');
+        renderPushPrompt(identity);
     });
     renderNotificationUi();
 

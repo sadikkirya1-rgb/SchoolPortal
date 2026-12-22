@@ -1,5 +1,6 @@
-const SHELL_CACHE = 'school-portal-shell-v5';
-const RUNTIME_CACHE = 'school-portal-runtime-v5';
+const APP_VERSION = new URL(self.location.href).searchParams.get('version') || 'development';
+const SHELL_CACHE = `school-portal-shell-${APP_VERSION}`;
+const RUNTIME_CACHE = `school-portal-runtime-${APP_VERSION}`;
 const BASE_URL = new URL('./', self.location.href);
 
 self.addEventListener('message', event => {
@@ -10,6 +11,9 @@ self.addEventListener('message', event => {
 
 self.addEventListener('install', event => {
     event.waitUntil((async () => {
+        const previousVersion = self.registration.active
+            ? new URL(self.registration.active.scriptURL).searchParams.get('version')
+            : null;
         const cache = await caches.open(SHELL_CACHE);
         const indexUrl = new URL('./index.html', self.location.href);
         const response = await fetch(indexUrl, { cache: 'reload' });
@@ -33,6 +37,17 @@ self.addEventListener('install', event => {
             const asset = await fetch(url, { cache: 'reload' });
             if (asset.ok) await cache.put(url, asset.clone());
         }));
+
+        if (previousVersion && previousVersion !== APP_VERSION
+            && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            await self.registration.showNotification('SmartSkool updated', {
+                body: `SmartSkool has been updated to ${APP_VERSION}.`,
+                icon: new URL('./school-portal-icon.svg', self.location.href).href,
+                badge: new URL('./school-portal-icon.svg', self.location.href).href,
+                tag: 'school-portal-app-update',
+                data: { url: BASE_URL.href }
+            }).catch(error => console.warn('The app update notification could not be displayed.', error));
+        }
 
         await self.skipWaiting();
     })());
